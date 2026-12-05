@@ -23,8 +23,8 @@ C, MIN = bd.Align.CENTER, bd.Align.MIN
 
 # ---------------------------------------------------------------- palette
 BRICK = "#8c3b27"
-CONCRETE = "#9c968a"
-GLAZED = "#3b3c55"   # blue-violet glazed brick of the crown
+CONCRETE = "#80827e"   # weathered grey concrete (photos)
+GLAZED = "#4a4752"   # muted slate-violet glazed brick of the crown (photos)
 GLASS = "#33434d"
 GLASSBLOCK = "#8fb3bf"
 IRON = "#262626"

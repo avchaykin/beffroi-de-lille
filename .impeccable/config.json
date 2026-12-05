@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "web/index.html"
+        ],
+        "createdAt": "2026-12-05T16:00:59.226Z",
+        "reason": "Claude triage: flagged elements are the full-bleed WebGL viewer and the pan/zoom blueprint frame, which intentionally have no inner padding"
+      }
+    ]
+  }
+}
