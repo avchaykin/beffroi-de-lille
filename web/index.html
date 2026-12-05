@@ -1,0 +1,372 @@
+<title>Beffroi de Lille</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@300;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: drawing-office sheet. A title-block strip on top, then two "sheets" (3D model, blueprint)
+   switched by tabs, with a level schedule beside the model like a drawing's legend. */
+:root {
+  --paper: #eef0ee;      /* cool drafting-film grey */
+  --sheet: #ffffff;
+  --ink: #1d2224;        /* graphite */
+  --muted: #4b5457;
+  --rule: #c9cfcd;
+  --brick: #8c3b27;      /* belfry brick */
+  --glaze: #3b3c55;      /* blue-violet glazed brick of the crown */
+  --viewer: #dfe3e1;
+  --font-display: "Josefin Sans", "Futura", "Century Gothic", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-data: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #16191b; --sheet: #f4f5f3; --ink: #e6e9e7; --muted: #9aa4a6; --rule: #343b3e;
+    --brick: #d07a5c; --glaze: #a9abd6; --viewer: #22272a; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #16191b; --sheet: #f4f5f3; --ink: #e6e9e7; --muted: #9aa4a6; --rule: #343b3e;
+  --brick: #d07a5c; --glaze: #a9abd6; --viewer: #22272a; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--paper); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.5;
+}
+.wrap {
+  max-width: 1280px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 40px;
+  display: grid; gap: 18px;
+}
+/* title block, like the cartouche of a drawing sheet */
+.titleblock {
+  display: grid; grid-template-columns: minmax(0, 2.2fr) repeat(4, minmax(0, 1fr));
+  border: 1.5px solid var(--ink);
+}
+.titleblock > div { padding: 10px 14px; border-left: 1px solid var(--ink); min-width: 0; }
+.titleblock > div:first-child { border-left: 0; }
+.tb-label { font-family: var(--font-data); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.tb-value { font-family: var(--font-data); font-size: 15px; font-variant-numeric: tabular-nums; }
+h1 {
+  font-family: var(--font-display); font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+  font-size: clamp(22px, 3.2vw, 34px); line-height: 1.05; margin: 2px 0 0; text-wrap: balance;
+}
+h1 span { color: var(--brick); }
+.sub { color: var(--muted); font-size: 13.5px; margin-top: 4px; }
+
+.tabs { display: flex; gap: 0; border-bottom: 1.5px solid var(--ink); flex-wrap: wrap; }
+.tab {
+  font-family: var(--font-display); font-weight: 600; letter-spacing: .1em; text-transform: uppercase; font-size: 14px;
+  background: transparent; color: var(--muted); border: 1.5px solid transparent; border-bottom: 0;
+  padding: 10px 18px 8px; cursor: pointer; margin-bottom: -1.5px;
+}
+.tab[aria-selected="true"] { color: var(--ink); border-color: var(--ink); background: var(--paper); }
+.tab:focus-visible, button:focus-visible { outline: 2px solid var(--brick); outline-offset: 2px; }
+
+.panel { display: grid; gap: 16px; }
+.model-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
+.viewer {
+  position: relative; background: var(--viewer); border: 1px solid var(--rule);
+  height: min(78vh, 820px); min-height: 460px; overflow: hidden;
+}
+.viewer canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.toolbar { position: absolute; left: 10px; top: 10px; display: flex; gap: 6px; flex-wrap: wrap; right: 10px; }
+.tool {
+  font-family: var(--font-data); font-size: 12px; letter-spacing: .04em; text-transform: uppercase;
+  background: var(--paper); color: var(--ink); border: 1px solid var(--ink); padding: 5px 10px; cursor: pointer;
+}
+.tool[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.hint { position: absolute; left: 10px; bottom: 8px; right: 10px; font-family: var(--font-data); font-size: 12.5px; color: var(--muted); }
+.status { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--font-data); color: var(--muted); }
+
+aside { display: grid; gap: 14px; min-width: 0; }
+.legend h2, .notes h2 {
+  font-family: var(--font-display); font-weight: 600; letter-spacing: .12em; text-transform: uppercase; font-size: 13px;
+  margin: 0 0 6px; padding-bottom: 4px; border-bottom: 1px solid var(--ink);
+}
+table { width: 100%; border-collapse: collapse; font-family: var(--font-data); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+td { padding: 3px 0; border-bottom: 1px dotted var(--rule); vertical-align: top; }
+td.z { text-align: right; white-space: nowrap; padding-left: 10px; }
+td.n { color: var(--muted); width: 3.2em; }
+.swatches { display: grid; gap: 6px; font-size: 13px; }
+.sw { display: flex; gap: 8px; align-items: center; }
+.sw i { width: 14px; height: 14px; border: 1px solid var(--ink); display: inline-block; flex: none; }
+.notes p { margin: 0 0 8px; font-size: 13.5px; max-width: 65ch; }
+.notes code { font-family: var(--font-data); font-size: 12.5px; }
+
+.bp-frame {
+  background: var(--sheet); border: 1px solid var(--rule); height: min(80vh, 860px); min-height: 420px;
+  overflow: hidden; position: relative; cursor: grab; touch-action: none;
+}
+.bp-frame.dragging { cursor: grabbing; }
+.bp-frame img { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; user-select: none; -webkit-user-drag: none; }
+.bp-tools { position: absolute; right: 10px; top: 10px; display: flex; gap: 6px; }
+.bp-tools .tool { background: #ffffff; color: #1d2224; border-color: #1d2224; }
+.bp-caption { font-family: var(--font-data); font-size: 12.5px; color: var(--muted); }
+
+@media (max-width: 860px) {
+  .model-grid { grid-template-columns: minmax(0, 1fr); }
+  .titleblock { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .titleblock > div:first-child { grid-column: 1 / -1; border-bottom: 1px solid var(--ink); }
+  .titleblock > div:nth-child(2), .titleblock > div:nth-child(4) { border-left: 0; }
+  .titleblock > div:nth-child(2), .titleblock > div:nth-child(3) { border-bottom: 1px solid var(--ink); }
+  .viewer { height: 70vh; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <header class="titleblock">
+    <div>
+      <div class="tb-label">Hôtel de Ville de Lille · Émile Dubuisson · 1924–1932</div>
+      <h1>Beffroi <span>de Lille</span></h1>
+      <div class="sub">Reconstructed 3D model and 1:200 blueprint. Massing fitted to the 2020 Lille Métropole survey; detail from Dubuisson's 1928 drawing and photographs.</div>
+    </div>
+    <div><div class="tb-label">Height</div><div class="tb-value">103.4 m</div><div class="tb-label">to rod tip</div></div>
+    <div><div class="tb-label">Base</div><div class="tb-value">13.5 m</div><div class="tb-label">square</div></div>
+    <div><div class="tb-label">Fit to survey</div><div class="tb-value">±0.09 m</div><div class="tb-label">mean width</div></div>
+    <div><div class="tb-label">Axis</div><div class="tb-value">50.6306 N</div><div class="tb-value">3.0698 E</div></div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tab-model" aria-controls="model" aria-selected="true">3D model</button>
+    <button class="tab" role="tab" id="tab-blueprint" aria-controls="blueprint" aria-selected="false">Blueprint</button>
+  </nav>
+
+  <section id="model" class="panel" role="tabpanel" aria-labelledby="tab-model">
+    <div class="model-grid">
+      <div class="viewer" id="viewer">
+        <div class="status" id="status">Loading model…</div>
+        <div class="toolbar">
+          <button class="tool" data-view="iso" aria-pressed="true">Iso</button>
+          <button class="tool" data-view="front" aria-pressed="false">Front SE</button>
+          <button class="tool" data-view="side" aria-pressed="false">Side NE</button>
+          <button class="tool" data-view="main" aria-pressed="false">Main SW</button>
+          <button class="tool" data-view="top" aria-pressed="false">Top</button>
+          <button class="tool" data-view="crown" aria-pressed="false">Crown</button>
+          <button class="tool" id="spin" aria-pressed="false">Rotate</button>
+        </div>
+        <div class="hint">Drag to orbit · scroll or pinch to zoom · right-drag to pan</div>
+      </div>
+      <aside>
+        <div class="legend">
+          <h2>Level schedule</h2>
+          <table>
+            <tbody>
+              <tr><td class="n">XIV</td><td>Lantern platform, iron beacon cage</td><td class="z">95.92</td></tr>
+              <tr><td class="n">XIII</td><td>Lantern room</td><td class="z">93.32</td></tr>
+              <tr><td class="n">XI</td><td>Spire balcony</td><td class="z">86.92</td></tr>
+              <tr><td class="n">IX</td><td>Crown roof, turrets</td><td class="z">76.62</td></tr>
+              <tr><td class="n">VIII</td><td>Visitor terrace, loggia</td><td class="z">72.47</td></tr>
+              <tr><td class="n">VII</td><td>Lift landing</td><td class="z">68.27</td></tr>
+              <tr><td class="n">VI</td><td>Crown, glazed brick</td><td class="z">63.47</td></tr>
+              <tr><td class="n">IV</td><td>Shaft, 3rd set-back</td><td class="z">54.47</td></tr>
+              <tr><td class="n">III</td><td>Shaft, 2nd set-back</td><td class="z">45.47</td></tr>
+              <tr><td class="n">II</td><td>Shaft above clock</td><td class="z">36.47</td></tr>
+              <tr><td class="n">I</td><td>First terrace</td><td class="z">27.47</td></tr>
+              <tr><td class="n">—</td><td>Ground at tower foot</td><td class="z">0.00</td></tr>
+            </tbody>
+          </table>
+          <div class="bp-caption" style="margin-top:6px">Metres above ground, from Dubuisson 1928 (AM Lille 1M/1/178/034).</div>
+        </div>
+        <div class="legend">
+          <h2>Materials</h2>
+          <div class="swatches">
+            <div class="sw"><i style="background:#8c3b27"></i>Red brick infill</div>
+            <div class="sw"><i style="background:#9c968a"></i>Reinforced-concrete frame, cast stone</div>
+            <div class="sw"><i style="background:#3b3c55"></i>Blue-violet glazed brick (crown)</div>
+            <div class="sw"><i style="background:#8fb3bf"></i>Glass pavers in the central groove</div>
+            <div class="sw"><i style="background:#262626"></i>Wrought iron: railings, beacon cage</div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section id="blueprint" class="panel" role="tabpanel" aria-labelledby="tab-blueprint" hidden>
+    <div class="bp-frame" id="bpFrame">
+      <img id="bpImg" src="blueprint.svg" alt="Blueprint of the Lille belfry: front elevation from SE, side elevation from NE with level dimensions, and plan, at 1:200 on an A1 sheet." draggable="false">
+      <div class="bp-tools">
+        <button class="tool" id="bpIn" aria-label="Zoom in">+</button>
+        <button class="tool" id="bpOut" aria-label="Zoom out">−</button>
+        <button class="tool" id="bpFit">Fit</button>
+      </div>
+    </div>
+    <div class="bp-caption">A1 sheet, scale 1:200, third-angle projection. Drag to pan, scroll or pinch to zoom. Heights in millimetres above ground.</div>
+  </section>
+
+  <section class="notes">
+    <h2>Sources and accuracy</h2>
+    <p>Stage heights and widths are measured from the Lille Métropole 2020 photogrammetric mesh and LiDAR survey. Across every metre of height from 23 to 100 m, the model's half-width differs from the survey by 0.09 m on average and by less than 0.25 m everywhere.</p>
+    <p>Floor levels, plan composition, the base façade, window rhythm, clock and crown details come from Dubuisson's 1928 drawing <em>Beffroi. Plans de coupe et des niveaux</em> (Archives municipales de Lille, 1M/1/178/034, Etalab licence). The built spire differs from that drawing; it follows the survey and recent photographs.</p>
+    <p>Not shown: the attached Hôtel de Ville. The giants Lydéric and Phinaert at the west corner are simplified stand-ins. Ornament sizes are accurate to about 0.2–0.5 m.</p>
+  </section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.147.0/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="beffroi_model.js"></script>
+<script>
+(function () {
+  // ---------------- tabs
+  const tabs = [...document.querySelectorAll('.tab')];
+  function show(id) {
+    tabs.forEach(t => t.setAttribute('aria-selected', String(t.getAttribute('aria-controls') === id)));
+    document.getElementById('model').hidden = id !== 'model';
+    document.getElementById('blueprint').hidden = id !== 'blueprint';
+    if (id === 'blueprint') fitBlueprint();
+    if (id === 'model') resize();
+  }
+  tabs.forEach(t => t.addEventListener('click', () => {
+    const id = t.getAttribute('aria-controls'); show(id);
+    try { history.replaceState(null, '', '#' + id); } catch (e) {}
+  }));
+  window.addEventListener('hashchange', () => show(location.hash === '#blueprint' ? 'blueprint' : 'model'));
+
+  // ---------------- 3D viewer
+  const host = document.getElementById('viewer');
+  const status = document.getElementById('status');
+  let renderer, scene, camera, controls, model, H = 103.4, spinning = false;
+
+  function cssVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+
+  function init() {
+    if (!window.THREE || !THREE.GLTFLoader || !THREE.OrbitControls) { status.textContent = 'The 3D viewer could not load its library.'; return; }
+    renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    host.prepend(renderer.domElement);
+    scene = new THREE.Scene();
+    camera = new THREE.PerspectiveCamera(30, 1, 0.1, 2000);
+    controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true; controls.dampingFactor = 0.08;
+    controls.minDistance = 8; controls.maxDistance = 600;
+
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8a80, 0.75));
+    const sun = new THREE.DirectionalLight(0xffffff, 0.85); sun.position.set(-60, 120, 80); scene.add(sun);
+    const fill = new THREE.DirectionalLight(0xffffff, 0.25); fill.position.set(80, 40, -60); scene.add(fill);
+
+    const ground = new THREE.Mesh(new THREE.CircleGeometry(40, 64), new THREE.MeshLambertMaterial({ color: 0xb9bdb8 }));
+    ground.rotation.x = -Math.PI / 2; ground.position.y = -0.02; scene.add(ground);
+    const grid = new THREE.GridHelper(80, 16, 0x8d938f, 0xa7aca8); grid.position.y = 0.01; scene.add(grid);
+
+    let glbBuf = null;
+    try {
+      const bin = atob(window.BEFFROI_GLB_B64 || '');
+      const u8 = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      glbBuf = u8.buffer;
+    } catch (e) { glbBuf = null; }
+    if (!glbBuf || !glbBuf.byteLength) { status.textContent = 'The model file could not be loaded.'; return; }
+    new THREE.GLTFLoader().parse(glbBuf, '', gltf => {
+      model = gltf.scene;
+      // the GLB root already converts mm -> m and Z-up -> Y-up
+      model.updateMatrixWorld(true);
+      let box = new THREE.Box3().setFromObject(model);
+      const s = box.getSize(new THREE.Vector3());
+      if (s.z > s.y) { model.rotation.x = -Math.PI / 2; model.updateMatrixWorld(true); box = new THREE.Box3().setFromObject(model); }
+      const c = box.getCenter(new THREE.Vector3());
+      model.position.x -= c.x; model.position.z -= c.z; model.position.y -= box.min.y;
+      model.traverse(o => { if (o.isMesh && o.material) { o.material.side = THREE.DoubleSide; } });
+      scene.add(model);
+      H = box.getSize(new THREE.Vector3()).y;
+      status.hidden = true;
+      setView('iso', true);
+    }, () => { status.textContent = 'The model file could not be read.'; });
+
+    applyTheme();
+    resize();
+    window.addEventListener('resize', resize);
+    loop();
+  }
+
+  function applyTheme() {
+    if (!scene) return;
+    scene.background = new THREE.Color(cssVar('--viewer') || '#dfe3e1');
+  }
+  if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);
+  new MutationObserver(applyTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+  function resize() {
+    if (!renderer) return;
+    const w = host.clientWidth, h = host.clientHeight;
+    if (!w || !h) return;
+    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  }
+
+  // three.js Y-up after loading: model +X (NE face) -> three X, model +Y (NW face) -> three -Z
+  const VIEWS = {
+    iso:   { dir: [0.75, 0.32, 0.62], target: 0.5, dist: 2.3 },
+    front: { dir: [0, 0.05, 1], target: 0.5, dist: 2.25 },     // from -Y (SE face)
+    side:  { dir: [1, 0.05, 0], target: 0.5, dist: 2.25 },     // from +X (NE face)
+    main:  { dir: [-1, 0.05, 0], target: 0.5, dist: 2.25 },    // from -X (SW, main facade)
+    top:   { dir: [0.0001, 1, 0.0002], target: 0.5, dist: 1.6 },
+    crown: { dir: [0.8, 0.25, 0.65], target: 0.78, dist: 0.55 },
+  };
+  function setView(name, instant) {
+    const v = VIEWS[name]; if (!v || !camera) return;
+    const d = new THREE.Vector3(...v.dir).normalize();
+    const t = new THREE.Vector3(0, H * v.target, 0);
+    const p = t.clone().add(d.multiplyScalar(H * v.dist));
+    controls.target.copy(t); camera.position.copy(p); controls.update();
+    document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === name)));
+  }
+  document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
+  const spinBtn = document.getElementById('spin');
+  spinBtn.addEventListener('click', () => {
+    spinning = !spinning; spinBtn.setAttribute('aria-pressed', String(spinning));
+    if (controls) { controls.autoRotate = spinning; controls.autoRotateSpeed = 1.2; }
+  });
+
+  function loop() {
+    requestAnimationFrame(loop);
+    if (!renderer || document.getElementById('model').hidden) return;
+    controls.update(); renderer.render(scene, camera);
+  }
+
+  // ---------------- blueprint pan / zoom
+  const frame = document.getElementById('bpFrame'), img = document.getElementById('bpImg');
+  let k = 1, tx = 0, ty = 0, natW = 2384, natH = 1684;
+  function apply() { img.style.width = natW + 'px'; img.style.transform = `translate(${tx}px, ${ty}px) scale(${k})`; }
+  function fitBlueprint() {
+    const fw = frame.clientWidth, fh = frame.clientHeight; if (!fw) return;
+    k = Math.min(fw / natW, fh / natH); tx = (fw - natW * k) / 2; ty = (fh - natH * k) / 2; apply();
+  }
+  img.addEventListener('load', () => { if (img.naturalWidth) { natW = img.naturalWidth; natH = img.naturalHeight; } fitBlueprint(); });
+  function zoomAt(f, cx, cy) {
+    const nk = Math.max(0.1, Math.min(12, k * f)); f = nk / k;
+    tx = cx - (cx - tx) * f; ty = cy - (cy - ty) * f; k = nk; apply();
+  }
+  frame.addEventListener('wheel', e => {
+    e.preventDefault(); const r = frame.getBoundingClientRect();
+    zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX - r.left, e.clientY - r.top);
+  }, { passive: false });
+  const pts = new Map(); let last = null;
+  frame.addEventListener('pointerdown', e => {
+    if (e.target.closest('.bp-tools')) return;
+    frame.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); frame.classList.add('dragging');
+  });
+  frame.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId)) return;
+    const prev = pts.get(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size === 1) { tx += e.clientX - prev.x; ty += e.clientY - prev.y; apply(); }
+    else if (pts.size === 2) {
+      const [a, b] = [...pts.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (last) { const r = frame.getBoundingClientRect(); zoomAt(d / last, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top); }
+      last = d;
+    }
+  });
+  function up(e) { pts.delete(e.pointerId); if (pts.size < 2) last = null; if (!pts.size) frame.classList.remove('dragging'); }
+  frame.addEventListener('pointerup', up); frame.addEventListener('pointercancel', up);
+  document.getElementById('bpIn').addEventListener('click', () => zoomAt(1.5, frame.clientWidth / 2, frame.clientHeight / 2));
+  document.getElementById('bpOut').addEventListener('click', () => zoomAt(1 / 1.5, frame.clientWidth / 2, frame.clientHeight / 2));
+  document.getElementById('bpFit').addEventListener('click', fitBlueprint);
+  window.addEventListener('resize', () => { if (!document.getElementById('blueprint').hidden) fitBlueprint(); });
+
+  init();
+  show(location.hash === '#blueprint' ? 'blueprint' : 'model');
+})();
+</script>

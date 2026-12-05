@@ -36,7 +36,7 @@ BASE_TOP = 22.6
 TERRACE = 26.5            # level I terrace slab (floor 27.47)
 SHAFT = [(27.1, 36.8, 4.33), (36.8, 45.8, 4.12), (45.8, 60.5, 3.94)]
 FLOORS = [36.47, 45.47, 54.47]
-CLOCK_Z = 32.6
+CLOCK_Z = 33.2
 CROWN0, CROWN1 = 63.2, 77.1
 CROWN_H = 4.95            # half width of crown (mesh 4.95-5.0, drawing 10.35/2)
 CROWN_R = 1.35            # corner turret radius
@@ -129,55 +129,75 @@ def base_parts():
     H = 6.2  # half width of brick body; corner piers bring it to 6.75 (mesh)
     brick.append(B(0, 0, 0, 2 * H, 2 * H, BASE_TOP))
     conc.append(B(0, 0, 0, 2 * H + 0.3, 2 * H + 0.3, 1.2))            # plinth
-    # corner piers with capped pinnacles
+    # corner piers with bell-capped pinnacles (1928 elevation; mesh: pinnacles end ~23.5 m)
     for sx in (-1, 1):
         for sy in (-1, 1):
-            conc.append(B(sx * 6.2, sy * 6.2, 0, 1.1, 1.1, BASE_TOP + 0.2))
-            conc.append(CYL(sx * 6.2, sy * 6.2, BASE_TOP + 0.2, 0.42, 0.5))
-            conc.append(bd.Pos(sx * 6.2 * M, sy * 6.2 * M, (BASE_TOP + 0.7) * M) * bd.Sphere(0.42 * M))
-    # facade of each face (+Y face, rotated 4x)
-    f_conc, f_glass, f_brick = [], [], []
+            conc.append(B(sx * 6.2, sy * 6.2, 0, 1.1, 1.1, BASE_TOP))
+            conc.append(CYL(sx * 6.2, sy * 6.2, BASE_TOP, 0.45, 0.35))
+            conc.append(bd.Pos(sx * 6.2 * M, sy * 6.2 * M, (BASE_TOP + 0.35) * M) * bd.Cone(0.42 * M, 0.06 * M, 0.85 * M, align=(C, C, MIN)))
+    # facade of each face, from the 1928 elevation (+Y face drawn, rotated 4x).
+    # x measured from the tower axis; z above ground.
+    f_conc, f_glass, f_iron = [], [], []
     y = H
-    for x in (-1.85, 1.85):                                           # bay pilasters
-        f_conc.append(B(x, y + 0.15, 1.2, 0.55, 0.3, BASE_TOP - 1.2))
-    for x in (-4.4, 4.4):
-        f_conc.append(B(x, y + 0.1, 1.2, 0.4, 0.2, BASE_TOP - 1.2))
-    # central bay: tall 4-light ground window, rosette band, great window, octagon plaque
-    f_conc.append(B(0, y + 0.08, 1.2, 3.3, 0.16, 0.4))
-    for i in range(4):
-        f_glass.append(B(-1.2 + 0.8 * i, y + 0.03, 1.8, 0.55, 0.08, 5.8))
-        f_conc.append(B(-1.2 + 0.8 * i, y + 0.12, 7.6, 0.6, 0.2, 0.3))
-    f_conc.append(B(0, y + 0.2, 8.0, 3.4, 0.4, 0.9))                  # rosette band
+    for x in (-2.85, 2.85):                                           # central bay pilasters
+        f_conc.append(B(x, y + 0.15, 1.2, 0.5, 0.3, BASE_TOP - 1.2))
+    for x in (-2.45, 2.45):
+        f_conc.append(B(x, y + 0.08, 1.2, 0.3, 0.16, 17.2 - 1.2))
+    # portal: five lights with capitals and upper lights
     for i in range(5):
-        disc = bd.Pos(-1.3 * M + 0.65 * M * i, (y + 0.42) * M, 8.45 * M) * bd.Rot(90, 0, 0) * bd.Cylinder(0.26 * M, 0.08 * M)
+        x = -2.0 + 1.0 * i
+        f_glass.append(B(x, y + 0.03, 0.9, 0.55, 0.08, 4.4))
+        f_conc.append(B(x, y + 0.1, 5.3, 0.7, 0.2, 0.6))
+        f_glass.append(B(x, y + 0.03, 6.0, 0.55, 0.08, 2.4))
+    for x in (-2.5, -1.5, -0.5, 0.5, 1.5, 2.5):
+        f_conc.append(B(x, y + 0.08, 0.6, 0.25, 0.16, 8.2))
+    f_conc.append(B(0, y + 0.08, 8.8, 5.0, 0.16, 0.2))
+    # rosette balcony 9.0 - 10.2
+    f_conc.append(B(0, y + 0.3, 9.0, 4.8, 0.6, 1.2))
+    for i in range(5):
+        disc = bd.Pos((-1.9 + 0.95 * i) * M, (y + 0.62) * M, 9.6 * M) * bd.Rot(90, 0, 0) * bd.Cylinder(0.35 * M, 0.08 * M)
         f_conc.append(disc)
-    f_conc.append(B(0, y + 0.1, 9.0, 3.0, 0.2, 7.2))                  # great window frame
-    f_glass.append(B(0, y + 0.22, 9.4, 2.4, 0.08, 4.8))
-    for x in (-0.6, 0.0, 0.6):
-        f_conc.append(B(x, y + 0.26, 9.4, 0.12, 0.08, 4.8))
-    oct_plaque = bd.Pos(0, (y + 0.25) * M, 15.2 * M) * bd.Rot(90, 0, 0) * bd.extrude(oct_reg(0.65), 0.15 * M)
-    f_conc.append(oct_plaque)
-    # side bays: window with medallion, upper narrow window
+    # great window 10.2 - 13.4 with two mullions
+    f_conc.append(B(0, y + 0.08, 10.2, 3.2, 0.16, 3.3))
+    f_glass.append(B(0, y + 0.18, 10.3, 2.8, 0.06, 2.9))
+    for x in (-0.55, 0.55):
+        f_conc.append(B(x, y + 0.22, 10.3, 0.14, 0.08, 2.9))
+    # octagonal plaque with carved side panels, small square panel above
+    f_conc.append(B(0, y + 0.08, 13.4, 1.9, 0.16, 2.3))
+    f_conc.append(bd.Pos(0, (y + 0.24) * M, 14.5 * M) * bd.Rot(90, 0, 0) * bd.extrude(oct_reg(0.6), 0.12 * M))
+    for x in (-1.3, 1.3):
+        f_conc.append(B(x, y + 0.1, 13.5, 0.45, 0.2, 2.0))
+    f_conc.append(B(0, y + 0.08, 15.9, 2.6, 0.16, 0.8))
+    # chequered band 17.2 - 18.2
+    f_conc.append(B(0, y + 0.06, 17.2, 5.0, 0.12, 1.0))
+    for i in range(8):
+        for j in range(3):
+            if (i + j) % 2 == 0:
+                f_glass.append(B(-2.1 + 0.6 * i, y + 0.13, 17.3 + 0.3 * j, 0.45, 0.04, 0.22))
+    # central balcony 19.8 - 21.0
+    f_conc.append(B(0, y + 0.35, 19.8, 4.6, 0.7, 0.2))
+    f_conc.append(B(0, y + 0.66, 20.85, 4.6, 0.08, 0.15))
+    for i in range(10):
+        f_conc.append(CYL(-2.05 + 0.455 * i, y + 0.6, 20.0, 0.08, 0.85))
+    # side bays: lower window with medallion, upper window with carved panel, slit
     for sx in (-1, 1):
-        x = sx * 3.1
-        f_conc.append(B(x, y + 0.08, 2.0, 1.4, 0.16, 6.6))
-        f_glass.append(B(x, y + 0.18, 2.4, 1.0, 0.06, 5.8))
-        med = bd.Pos(x * M, (y + 0.3) * M, 5.3 * M) * bd.Rot(90, 0, 0) * bd.Cylinder(0.42 * M, 0.14 * M)
-        f_conc.append(med)
-        f_conc.append(B(x, y + 0.08, 10.4, 1.0, 0.16, 4.2))
-        f_glass.append(B(x, y + 0.18, 10.7, 0.6, 0.06, 3.6))
-        f_conc.append(B(x, y + 0.08, 16.2, 0.8, 0.16, 2.6))
-        f_glass.append(B(x, y + 0.18, 16.5, 0.45, 0.06, 2.0))
-    # checker band and cornice under the gallery
-    f_conc.append(B(0, y + 0.1, 19.4, 2 * H, 0.2, 0.35))
-    for i in range(14):
-        f_conc.append(B(-5.85 + 0.9 * i, y + 0.22, 19.95, 0.45, 0.1, 0.45))
-        f_conc.append(B(-5.4 + 0.9 * i, y + 0.22, 20.4, 0.45, 0.1, 0.45))
-    brick += rot4(f_brick)
+        x = sx * 4.3
+        f_conc.append(B(x, y + 0.08, 1.0, 1.6, 0.16, 7.3))
+        f_glass.append(B(x, y + 0.18, 1.3, 0.9, 0.06, 4.1))
+        f_glass.append(B(x, y + 0.18, 6.6, 0.9, 0.06, 1.3))
+        f_conc.append(bd.Pos(x * M, (y + 0.3) * M, 6.0 * M) * bd.Rot(90, 0, 0) * bd.Cylinder(0.45 * M, 0.14 * M))
+        f_conc.append(B(x, y + 0.08, 10.1, 0.95, 0.16, 3.7))
+        f_glass.append(B(x, y + 0.18, 10.3, 0.65, 0.06, 2.3))
+        f_conc.append(B(x, y + 0.2, 12.7, 0.65, 0.08, 0.9))
+        f_glass.append(B(x, y + 0.03, 16.0, 0.2, 0.06, 1.0))
+        # bracket band, pierced balustrade, loggia openings
+        f_conc.append(B(x, y + 0.2, 17.4, 2.4, 0.4, 0.9))
+        f_conc.append(B(x, y + 0.3, 18.3, 2.4, 0.2, 1.1))
+        for dx in (-0.55, 0.55):
+            f_glass.append(B(x + dx, y + 0.03, 19.6, 0.75, 0.06, 2.7))
     conc += rot4(f_conc)
     glass += rot4(f_glass)
-    conc.append(B(0, 0, 21.2, 2 * H + 0.5, 2 * H + 0.5, 0.5))                 # cornice
-    conc.append(B(0, 0, 21.7, 2 * H + 0.2, 2 * H + 0.2, BASE_TOP - 21.7))
+    conc.append(B(0, 0, 22.3, 2 * H + 0.3, 2 * H + 0.3, BASE_TOP - 22.3))     # top band
 
     # gallery stage between base and shaft (22.6 - 26.5): chamfered square
     g = ext(octo_face(5.8, 1.9), BASE_TOP, TERRACE)
@@ -193,7 +213,11 @@ def base_parts():
 
 
 # ================================================================= SHAFT (27.1 - 61 m)
+SHAFT_IRON = []
+
+
 def shaft_parts():
+    SHAFT_IRON.clear()
     brick, conc, glass, gblock, clock = [], [], [], [], []
     P = 1.5      # corner pier cluster size
     R = 0.22     # recess of brick panel behind the pier face
@@ -209,53 +233,63 @@ def shaft_parts():
                 for t in (0.45, 1.05):
                     conc.append(CYL(sx * (h - t), sy * (h - 0.12), z0, 0.12, dz))
                     conc.append(CYL(sx * (h - 0.12), sy * (h - t), z0, 0.12, dz))
-        # weathering at the top of the pier cluster set-back
-        f_conc, f_glass, f_gb = [], [], []
+        # pier collars every ~3.15 m (1928 elevation)
+        zc = 30.3
+        while zc < z1 - 0.3:
+            if zc > z0 + 0.2:
+                for sx in (-1, 1):
+                    for sy in (-1, 1):
+                        conc.append(B(sx * (h - P / 2), sy * (h - P / 2), zc, P + 0.1, P + 0.1, 0.3))
+            zc += 3.15
+        f_conc, f_glass, f_gb, f_iron = [], [], [], []
         yb = h - R
-        for x in (-0.78, 0.78):                                 # two mullion pilasters
+        bay = (h - P + 0.85 + 0.15) / 2                          # outer bay centre
+        for x in (-0.85, 0.85):                                 # two mullion pilasters
             f_conc.append(B(x, yb + R / 2, z0, 0.3, R, dz))
-        lv = [f for f in FLOORS if z0 < f < z1 + 0.01] + ([z0] if i == 0 else [])
-        for f in FLOORS + [TERRACE + 1.1]:
+        for f in FLOORS:
             if z0 - 0.01 <= f < z1:
-                f_conc.append(B(0, yb + 0.06, f - 0.2, 2 * yb - 2 * P + 0.4, 0.12, 0.4))   # floor band
-        # windows in the outer bays at three heights per floor, glass-block strip in the centre
-        starts = [z for z in (28.6, 36.8, 45.8, 54.8) if z0 - 0.01 <= z < z1]
-        for zs in starts:
-            for zw in (zs + 1.2, zs + 4.2):
-                if i == 0 and zw > 30.0 and zw < 35.5:
-                    continue  # clock zone
-                for x in (-1.55, 1.55):
-                    f_conc.append(B(x, yb + 0.04, zw, 0.72, 0.08, 2.0))
-                    f_glass.append(B(x, yb + 0.07, zw + 0.15, 0.5, 0.06, 1.15))
-            if i > 0:
-                f_gb.append(B(0, yb + 0.03, zs + 0.6, 0.55, 0.06, 7.6))
+                f_conc.append(B(0, yb + 0.06, f - 0.2, 2 * (h - P) + 0.2, 0.12, 0.4))   # floor band
+        # per floor: small window + taller window in each of the three bays,
+        # glass-block strip ("paves de verre dans la rainure centrale") above
+        for zf in (36.47, 45.47, 54.47):
+            if not (z0 - 0.01 <= zf < z1):
+                continue
+            for x in (-bay, 0.0, bay):
+                for zw, hw in ((zf + 0.45, 0.6), (zf + 1.5, 0.9)):
+                    f_conc.append(B(x, yb + 0.04, zw - 0.12, 0.62, 0.08, hw + 0.24))
+                    f_glass.append(B(x, yb + 0.07, zw, 0.4, 0.06, hw))
+            top = min(zf + 9.0, 58.6) - 0.4
+            f_gb.append(B(0, yb + 0.03, zf + 2.7, 0.55, 0.06, top - (zf + 2.7)))
         if i == 0:
-            # door/window pair below the clock and windows at level I
-            for x in (-1.55, 0.0, 1.55):
-                f_conc.append(B(x, yb + 0.04, 27.7, 0.72 if x else 1.0, 0.08, 2.2))
-                f_glass.append(B(x, yb + 0.07, 27.85, 0.5 if x else 0.75, 0.06, 1.9))
+            # foot of the shaft: central door with iron balcony, side windows
+            f_conc.append(B(0, yb + 0.04, 28.3, 1.2, 0.08, 2.7))
+            f_glass.append(B(0, yb + 0.07, 28.4, 0.9, 0.06, 2.4))
+            for x in (-bay, bay):
+                f_conc.append(B(x, yb + 0.04, 28.9, 0.62, 0.08, 1.5))
+                f_glass.append(B(x, yb + 0.07, 29.0, 0.4, 0.06, 1.25))
+            f_conc.append(B(0, yb + 0.35, 28.15, 1.9, 0.7, 0.2))
+            f_iron.append(B(0, yb + 0.68, 28.35, 1.9, 0.04, 0.9))
         if z1 >= 60.5:
-            # top band: three small square windows, then top cornice
-            for x in (-1.55, 0.0, 1.55):
-                f_conc.append(B(x, yb + 0.04, 58.9, 0.8, 0.08, 0.9))
-                f_glass.append(B(x, yb + 0.07, 59.05, 0.55, 0.06, 0.6))
-            f_conc.append(B(0, yb + 0.06, 57.8, 2 * yb - 2 * P + 0.4, 0.12, 0.35))
-        brick += []
+            # top band: three framed small windows (59 - 60.8)
+            for x in (-bay, 0.0, bay):
+                f_conc.append(B(x, yb + 0.06, 59.0, 0.95, 0.12, 1.8))
+                f_glass.append(B(x, yb + 0.13, 59.4, 0.4, 0.06, 0.9))
+            f_conc.append(B(0, yb + 0.06, 58.6, 2 * (h - P) + 0.2, 0.12, 0.35))
         conc += rot4(f_conc)
         glass += rot4(f_glass)
         gblock += rot4(f_gb)
-    # clocks on the four faces
+        SHAFT_IRON.extend(rot4(f_iron))
+    # clocks on the four faces (1928 elevation: centre 33.2 m, dial r 2.1 m)
     h = SHAFT[0][2] - R
     f_clock = []
-    ring = bd.Pos(0, (h + 0.06) * M, CLOCK_Z * M) * bd.Rot(90, 0, 0) * bd.Torus(1.75 * M, 0.06 * M)
-    f_clock.append(ring)
+    cz = 33.2
+    for rr, t in ((2.05, 0.07), (1.2, 0.05)):
+        f_clock.append(bd.Pos(0, (h + 0.06) * M, cz * M) * bd.Rot(90, 0, 0) * bd.Torus(rr * M, t * M))
     for k in range(12):
         a = math.radians(30 * k)
-        L = 0.55 if k % 3 == 0 else 0.35
-        mk = bd.Pos(0, (h + 0.06) * M, CLOCK_Z * M) * bd.Rot(0, -30 * k, 0) * bd.Pos(0, 0, 1.35 * M) * bd.Box(0.12 * M, 0.08 * M, L * M)
-        f_clock.append(mk)
-    f_clock.append(bd.Pos(0, (h + 0.1) * M, CLOCK_Z * M) * bd.Rot(0, -40, 0) * bd.Pos(0, 0, 0.45 * M) * bd.Box(0.14 * M, 0.06 * M, 1.0 * M))
-    f_clock.append(bd.Pos(0, (h + 0.14) * M, CLOCK_Z * M) * bd.Rot(0, 95, 0) * bd.Pos(0, 0, 0.6 * M) * bd.Box(0.1 * M, 0.06 * M, 1.4 * M))
+        f_clock.append(bd.Pos(1.68 * math.sin(a) * M, (h + 0.08) * M, (cz + 1.68 * math.cos(a)) * M) * bd.Sphere((0.16 if k % 3 == 0 else 0.11) * M))
+    f_clock.append(bd.Pos(0, (h + 0.1) * M, cz * M) * bd.Rot(0, -40, 0) * bd.Pos(0, 0, 0.5 * M) * bd.Box(0.14 * M, 0.06 * M, 1.1 * M))
+    f_clock.append(bd.Pos(0, (h + 0.14) * M, cz * M) * bd.Rot(0, 95, 0) * bd.Pos(0, 0, 0.75 * M) * bd.Box(0.1 * M, 0.06 * M, 1.6 * M))
     clock += rot4(f_clock)
     # corbel 61.0 - 63.2: flare, then fluted frieze
     f0 = bd.Pos(0, 0, 60.5 * M) * octo_face(3.94, 0.4)
@@ -264,7 +298,9 @@ def shaft_parts():
     conc.append(ext(octo_face(4.72, 0.55), 61.9, CROWN0))
     fr = []
     for j in range(17):
-        fr.append(B(-3.2 + 0.4 * j, 4.74, 61.95, 0.16, 0.14, CROWN0 - 61.95 - 0.05))
+        fr.append(B(-3.2 + 0.4 * j, 4.74, 61.95, 0.16, 0.14, 62.5 - 61.95))
+    for j in range(8):   # zigzag (chevron) band 62.5 - 63.2
+        fr.append(bd.Pos((-2.8 + 0.8 * j) * M, 4.86 * M, 62.85 * M) * bd.Rot(0, 45, 0) * bd.Box(0.35 * M, 0.06 * M, 0.35 * M))
     conc += rot4(fr)
     return brick, conc, glass, gblock, clock
 
@@ -278,17 +314,21 @@ def crown_parts():
     # lower zone: glazed brick with 3 tall windows per face
     glazed.append(bd.Pos(0, 0, CROWN0 * M) * bd.extrude(rrect(h - 0.1, r - 0.1), (68.3 - CROWN0) * M))
     f_c, f_g = [], []
-    for x in (-2.95, -1.0, 1.0, 2.95):
+    for x in (-2.2, -0.75, 0.75, 2.2):                                   # pilasters (1928)
         f_c.append(B(x, h - 0.05, CROWN0, 0.32, 0.18, 68.3 - CROWN0))
-    for x in (-1.98, 0.0, 1.98):
-        f_g.append(B(x, h - 0.08, 64.0, 0.5, 0.06, 3.8))
-        f_c.append(B(x, h - 0.04, 67.8, 0.7, 0.1, 0.25))
+    f_c.append(B(0, h - 0.04, CROWN0, 2 * tc, 0.12, 0.9))                 # base band 63.2-64.1
+    for x in (-1.5, 0.0, 1.5, -3.9, 3.9):
+        f_g.append(B(x, h - 0.08 - (0.25 if abs(x) > 3 else 0), 64.9, 0.5, 0.06, 2.4))
+        f_c.append(B(x, h - 0.04 - (0.25 if abs(x) > 3 else 0), 64.7, 0.7, 0.1, 0.2))
     # band, window row (lift landing ~69 m), balcony slab
     conc.append(bd.Pos(0, 0, 68.3 * M) * bd.extrude(rrect(h, r), 0.6 * M))
     conc.append(bd.Pos(0, 0, 68.9 * M) * bd.extrude(rrect(h - 0.08, r - 0.08), (71.3 - 68.9) * M))
-    for x in (-2.6, -1.3, 0.0, 1.3, 2.6):
-        f_c.append(B(x, h - 0.02, 69.2, 1.0, 0.08, 1.9))
-        f_g.append(B(x, h, 69.35, 0.8, 0.06, 1.6))
+    for x in (-1.1, 0.0, 1.1):                                           # 69.6 - 71.1 (1928)
+        f_c.append(B(x, h - 0.02, 69.45, 1.0, 0.08, 1.8))
+        f_g.append(B(x, h, 69.6, 0.85, 0.06, 1.5))
+    for x in (-2.75, 2.75):
+        f_c.append(B(x, h - 0.02, 69.45, 0.8, 0.08, 1.8))
+        f_g.append(B(x, h, 69.6, 0.6, 0.06, 1.5))
     conc.append(bd.Pos(0, 0, 71.3 * M) * bd.extrude(rrect(h + 0.22, r + 0.22), 0.4 * M))
     # parapet with diamond pattern (73 m terrace)
     conc.append(bd.Pos(0, 0, 71.7 * M) * bd.extrude(rrect(h, r) - rrect(h - 0.25, r - 0.25), 1.2 * M))
@@ -392,17 +432,19 @@ def spire_parts():
 
 # ================================================================= GIANTS (placeholders)
 def giants():
-    """Lydéric and Phinaert on the west corner (corner -X/+Y in this frame).
-    Simplified stand-ins (pedestal + figure envelope), not sculpted figures."""
+    """Lydéric and Phinaert at the west corner (-X/+Y): in the 1928 elevation of the main
+    (SW, -X) facade a sculpted group stands on a fluted column, 0-4.1 m, figure to ~6.4 m.
+    Simplified stand-ins (column + figure envelope), not sculpted figures."""
     out = []
-    cx, cy = -6.75, 6.75
-    for d in (-1, 1):
-        # one figure on each face adjoining the west corner
-        px, py = (cx + 0.2, cy - 1.9) if d < 0 else (cx + 1.9, cy - 0.2)
-        nx, ny = (-0.55, 0) if d < 0 else (0, 0.55)
-        out.append(B(px + nx, py + ny, 0, 1.0, 1.0, 2.4))                  # pedestal
-        out.append(CYL(px + nx, py + ny, 2.4, 0.42, 2.6))                  # body
-        out.append(bd.Pos((px + nx) * M, (py + ny) * M, 5.25 * M) * bd.Sphere(0.25 * M))
+    for px, py in ((-7.2, 5.6), (-5.6, 7.2)):          # one beside each face of the W corner
+        out.append(CYL(px, py, 0, 0.5, 0.35))
+        out.append(CYL(px, py, 0.35, 0.4, 3.45))
+        for k in range(10):                             # flutes
+            a = math.radians(36 * k)
+            out.append(CYL(px + 0.4 * math.cos(a), py + 0.4 * math.sin(a), 0.35, 0.05, 3.45))
+        out.append(CYL(px, py, 3.8, 0.55, 0.3))         # capital
+        out.append(CYL(px, py, 4.1, 0.35, 1.7))         # figure envelope
+        out.append(bd.Pos(px * M, py * M, 6.05 * M) * bd.Sphere(0.25 * M))
     return out
 
 
@@ -427,7 +469,7 @@ def beffroi():
         group(p_brick, "spire_brick", BRICK),
         group(p_conc, "spire_concrete", CONCRETE),
         group(p_glass, "spire_glass", GLASS),
-        group(b_iron + p_iron, "ironwork", IRON),
+        group(b_iron + p_iron + list(SHAFT_IRON), "ironwork", IRON),
         group(giants(), "giants_placeholder", "#6d6a63"),
     ]
     return bd.Compound(children=parts, label="beffroi")

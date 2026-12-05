@@ -2,6 +2,11 @@
 
 Parametric build123d model (`src/beffroi.py`, run with `cad run src/beffroi.py`).
 Exports: `STEP/beffroi.step`, `GLB/beffroi.glb`, `STL/beffroi.stl`; renders in `renders/`.
+Blueprint (front, side, top; 1:200 on A1, black ink): `PDF/beffroi_blueprint.pdf` (+ `.png`),
+built by `cad run src/beffroi_drawing.py`.
+Preview page: `web/index.html` (three.js viewer + zoomable blueprint), published as a private
+claude.ai artifact: https://claude.ai/artifact/PxRq78zB7Fqj6WiSKV5ee6
+(`web/beffroi_model.js` is the GLB as base64, because artifacts don't serve .glb files).
 
 ## Frame
 - Units mm, Z up, Z=0 = ground at tower foot (IGN69 23.73 m). Top of lightning rod 103.4 m (LiDAR).
@@ -14,6 +19,7 @@ Exports: `STEP/beffroi.step`, `GLB/beffroi.glb`, `STL/beffroi.stl`; renders in `
 | MEL 2020 photogrammetric 3D mesh (`data/mel/`) | stage heights & widths; final fit checked with `analysis/compare.py` |
 | MEL 2020 LiDAR (`data/lidar/`) | total height (103.4 m), ground level, orientation |
 | Dubuisson 1928, *Beffroi. Plans de coupe et des niveaux*, Archives municipales de Lille 1M/1/178/034 (Etalab licence) | floor levels (above ground: I 27.47, II 36.47, III 45.47, IV 54.47, VI 63.47, VII 68.27, VIII 72.47, IX 76.62, XI 86.92, XIII 93.32, XIV 95.92), plan composition (crown 10.35 m with round corner turrets around 5.40 m core, spire octagon 5.40 m), base elevation |
+| Full-resolution scan of the same sheet (`data/plans/`, 1:100, ~77 px/m), measured with `analysis/plan_grid.py` | base facade (portal, rosette band 9.0-10.2 m, great window 10.2-13.4 m, octagon plaque, chequer band 17.2-18.2 m, balcony 19.8-21 m), shaft bays and windows, clock (centre 33.2 m, R 2.05 m), pier collars, crown pilasters/windows, giants on fluted columns at the W corner; main facade faces SW (-X) |
 | Wikimedia Commons photos (`data/photos/`) | facade composition of the built tower (differs from 1928 drawing at the spire) |
 | `research/sources.md` | full bibliography, archive cotes, conflicting figures |
 
