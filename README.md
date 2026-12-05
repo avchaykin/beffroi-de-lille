@@ -1,0 +1,35 @@
+# Beffroi de l'Hôtel de Ville de Lille — 3D model
+
+Parametric build123d model (`src/beffroi.py`, run with `cad run src/beffroi.py`).
+Exports: `STEP/beffroi.step`, `GLB/beffroi.glb`, `STL/beffroi.stl`; renders in `renders/`.
+
+## Frame
+- Units mm, Z up, Z=0 = ground at tower foot (IGN69 23.73 m). Top of lightning rod 103.4 m (LiDAR).
+- Origin = tower axis, Lambert-93 X 704944.36 / Y 7059295.28 (50.630618 N, 3.069764 E).
+- +X faces bearing 47.5° (NE), +Y faces 317.5° (NW). Corners point N/E/S/W; giants on the W corner.
+
+## Sources and how they were used
+| Source | Used for |
+|---|---|
+| MEL 2020 photogrammetric 3D mesh (`data/mel/`) | stage heights & widths; final fit checked with `analysis/compare.py` |
+| MEL 2020 LiDAR (`data/lidar/`) | total height (103.4 m), ground level, orientation |
+| Dubuisson 1928, *Beffroi. Plans de coupe et des niveaux*, Archives municipales de Lille 1M/1/178/034 (Etalab licence) | floor levels (above ground: I 27.47, II 36.47, III 45.47, IV 54.47, VI 63.47, VII 68.27, VIII 72.47, IX 76.62, XI 86.92, XIII 93.32, XIV 95.92), plan composition (crown 10.35 m with round corner turrets around 5.40 m core, spire octagon 5.40 m), base elevation |
+| Wikimedia Commons photos (`data/photos/`) | facade composition of the built tower (differs from 1928 drawing at the spire) |
+| `research/sources.md` | full bibliography, archive cotes, conflicting figures |
+
+## Accuracy
+Horizontal half-width of model vs measured mesh, every 1 m from 23 to 100 m:
+median +0.02 m, mean |Δ| 0.09 m, 90 % within 0.18 m, max < 0.25 m.
+Vertical stage breaks agree with the mesh within ~0.3 m.
+
+Not measured (modelled from photos/drawing, estimated ±0.2–0.5 m): window sizes and positions,
+facade reliefs, clock dial (Ø ≈ 3.5 m), crown loggia fins, spire ribs, iron beacon cage.
+The base (0–23 m) is partly hidden by the Hôtel de Ville wings in the mesh; its facades follow
+the 1928 elevation. The giants Lydéric and Phinaert are simple placeholders. The attached
+Hôtel de Ville is not modelled.
+
+## Wanted to improve detail
+- Archive façade sheets at 1:20 (1M/1/178, arks 95jrslx6gnbh, w8rjzvxnlqm4, vwbs3x09n46c,
+  zrk9dc5stn41, wfms6x8091p4, plxkhd3r7vn1) and lantern/cage sheet n8t6z5sdk7pj.
+- Photos: each base facade straight-on; corner pier clusters close-up; crown loggia and turrets;
+  spire ribs and the 89 m balcony; the giants.

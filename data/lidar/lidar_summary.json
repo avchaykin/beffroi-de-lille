@@ -1,0 +1,111 @@
+{
+ "source": "tuile_704500_7059000.laz",
+ "crs": "EPSG:2154 + IGN69 heights (per MEL metadata)",
+ "axis_l93": [
+  704944.36,
+  7059295.28
+ ],
+ "crop_radius_m": 40.0,
+ "n_points_crop": 983876,
+ "classes": {
+  "1": 655275,
+  "2": 328302,
+  "7": 4,
+  "18": 295
+ },
+ "ground_z_median_class2_12_40m": 23.73,
+ "ground_rings": {
+  "12-20m": 23.76,
+  "20-30m": 23.700000000000003,
+  "30-40m": 23.750000000000004
+ },
+ "top_points": [
+  {
+   "z": 127.16,
+   "dx": 0.03,
+   "dy": 0.21,
+   "class": 1
+  },
+  {
+   "z": 127.11,
+   "dx": 0.06,
+   "dy": 0.01,
+   "class": 1
+  },
+  {
+   "z": 127.06,
+   "dx": -0.1,
+   "dy": 0.2,
+   "class": 1
+  },
+  {
+   "z": 127.04,
+   "dx": 0.18,
+   "dy": 0.22,
+   "class": 1
+  },
+  {
+   "z": 127.02,
+   "dx": 0.16,
+   "dy": 0.2,
+   "class": 1
+  },
+  {
+   "z": 127.01,
+   "dx": -0.11,
+   "dy": 0.12,
+   "class": 1
+  },
+  {
+   "z": 127.0,
+   "dx": 0.21,
+   "dy": 0.1,
+   "class": 1
+  },
+  {
+   "z": 126.97,
+   "dx": 0.1,
+   "dy": 0.36,
+   "class": 1
+  },
+  {
+   "z": 126.94,
+   "dx": -0.06,
+   "dy": 0.0,
+   "class": 1
+  },
+  {
+   "z": 126.9,
+   "dx": 0.19,
+   "dy": 0.0,
+   "class": 1
+  }
+ ],
+ "max_z_non_noise": 127.16,
+ "noise_points_near_axis_top_z": [
+  122.80000000000001,
+  123.07000000000001,
+  130.31,
+  131.59,
+  132.18
+ ],
+ "total_height_m": 103.43,
+ "shaft_orientation": {
+  "n_points_used": 3174,
+  "hag_range": [
+   40,
+   62
+  ],
+  "mrr_width_axis_a_m": 8.93,
+  "mrr_width_axis_b_m": 8.74,
+  "axis_a_bearing_deg": 137.5,
+  "axis_b_bearing_deg": 47.5,
+  "pca_major_axis_angle_from_east_deg": -170.5
+ },
+ "density": {
+  "tower_points_above_25m_hag": 38266,
+  "points_per_m2_projected_on_shaft_footprint(~10.2x10.2)": 367.8,
+  "ground_density_pts_per_m2_ring_20_40m": 65.3,
+  "all_points_density_pts_per_m2_crop": 195.7
+ }
+}
