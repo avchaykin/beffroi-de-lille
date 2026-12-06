@@ -1,12 +1,27 @@
 # Beffroi de l'Hôtel de Ville de Lille — 3D model
 
+Two versions:
+- **v1** — `src/beffroi.py` (git tag `v1`): massing fitted to the survey plus the main details.
+- **v2 (detailed)** — `src/beffroi_v2.py` assembles zone modules `src/v2_base.py`, `v2_shaft.py`,
+  `v2_crown.py`, `v2_spire.py`, `v2_giants.py` (shared frame/levels/palette/helpers in `v2_common.py`).
+  Every detail visible on the 1928 drawing and the photos, surveyed per zone in `research/v2/<zone>.md`.
+  Each zone previews alone: `cad run src/v2_crown.py`. Exports `STEP/beffroi_v2.step` (190 MB, not in git;
+  regenerate with `cad model export <id> STEP/beffroi_v2.step`), `GLB/beffroi_v2.glb`, `STL/beffroi_v2.stl`;
+  renders `renders/beffroi_v2_*.png`. Options: `v2_base.SHOW_ADJOINING` (NE neighbour as a context block),
+  `v2_base.DESIGN_1928` (1928 chequer band and loggia instead of the built state).
+  v2 fit to the survey mesh, 23–101 m: median −0.01 m, mean |Δ| 0.10 m, 90 % < 0.27 m
+  (shaft 0.06, crown 0.11, spire 0.15; base 0–27 m 0.29, where the mesh merges neighbouring buildings).
+
+The sections below describe v1 unless noted.
+
 Parametric build123d model (`src/beffroi.py`, run with `cad run src/beffroi.py`).
 Exports: `STEP/beffroi.step`, `GLB/beffroi.glb`, `STL/beffroi.stl`; renders in `renders/`.
 Blueprint (front, side, top; 1:200 on A1, black ink): `PDF/beffroi_blueprint.pdf` (+ `.png`),
 built by `cad run src/beffroi_drawing.py`.
 Preview page: `web/index.html` (three.js viewer + zoomable blueprint), published as a private
 claude.ai artifact: https://claude.ai/artifact/PxRq78zB7Fqj6WiSKV5ee6
-(`web/beffroi_model.js` is the GLB as base64, because artifacts don't serve .glb files).
+(`web/beffroi_model.js` / `web/beffroi_v2_model.js` are the GLBs as base64, because artifacts don't serve .glb files;
+the v2 web GLB is slimmed with `tools/slim_glb.py`, which drops normals and welds vertices). The page switches v1/v2.
 
 ## Frame
 - Units mm, Z up, Z=0 = ground at tower foot (IGN69 23.73 m). Top of lightning rod 103.4 m (LiDAR).

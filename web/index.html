@@ -140,6 +140,8 @@ td.n { color: var(--muted); width: 3.2em; }
       <div class="viewer" id="viewer">
         <div class="status" id="status">Loading model…</div>
         <div class="toolbar">
+          <button class="tool" data-model="v2" aria-pressed="true" title="Detailed model from the 1928 drawing and photos">v2 detailed</button>
+          <button class="tool" data-model="v1" aria-pressed="false" title="First model: survey massing and main details">v1</button>
           <button class="tool" data-view="iso" aria-pressed="true">Iso</button>
           <button class="tool" data-view="front" aria-pressed="false">Front SE</button>
           <button class="tool" data-view="side" aria-pressed="false">Side NE</button>
@@ -179,6 +181,8 @@ td.n { color: var(--muted); width: 3.2em; }
             <div class="sw"><i style="background:#4a4752"></i>Blue-violet glazed brick (crown)</div>
             <div class="sw"><i style="background:#8fb3bf"></i>Glass pavers in the central groove</div>
             <div class="sw"><i style="background:#262626"></i>Wrought iron: railings, beacon cage</div>
+            <div class="sw"><i style="background:#6f9e8f"></i>Copper downpipes (v2)</div>
+            <div class="sw"><i style="background:#f2f2ee"></i>White joinery, clock dials</div>
           </div>
         </div>
       </aside>
@@ -199,16 +203,17 @@ td.n { color: var(--muted); width: 3.2em; }
 
   <section class="notes">
     <h2>Sources and accuracy</h2>
-    <p>Stage heights and widths are measured from the Lille Métropole 2020 photogrammetric mesh and LiDAR survey. Across every metre of height from 23 to 100 m, the model's half-width differs from the survey by 0.09 m on average and by less than 0.25 m everywhere.</p>
+    <p>Stage heights and widths are measured from the Lille Métropole 2020 photogrammetric mesh and LiDAR survey. Across every metre of height from 23 to 100 m, the model's half-width differs from the survey by 0.09 m on average and by less than 0.25 m everywhere (v1). The detailed v2 keeps that envelope: from 23 to 101 m it differs from the survey by 0.10 m on average.</p>
+    <p><strong>v2</strong> adds the detail visible on the 1928 drawing and in photographs, zone by zone: splayed portal lancets, rosette band, great window with plaque and medallion, fluted corner piers with pinnacles, gallery turrets and stair flights, copper downpipes, clock surrounds and every shaft window, the glazed-brick crown with its framed windows, lozenge parapet, loggia lattice and turrets, the buttressed spire with patterned brick and slit windows, the lantern and the beacon cage. <strong>v1</strong> is the first, simpler model.</p>
     <p>Floor levels, plan composition, the base façade, window rhythm, clock and crown details come from Dubuisson's 1928 drawing <em>Beffroi. Plans de coupe et des niveaux</em> (Archives municipales de Lille, 1M/1/178/034, Etalab licence). The built spire differs from that drawing; it follows the survey and recent photographs.</p>
-    <p>Not shown: the attached Hôtel de Ville. The giants Lydéric and Phinaert at the west corner are simplified stand-ins. Ornament sizes are accurate to about 0.2–0.5 m.</p>
+    <p>Not shown: the attached Hôtel de Ville. The giants Lydéric and Phinaert at the west corner are stylised figures; no photograph shows them clearly, so v2 follows the 1928 drawing. Ornament sizes are accurate to about 0.2–0.5 m.</p>
   </section>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.147.0/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
-<script src="beffroi_model.js"></script>
+<script src="beffroi_v2_model.js"></script>
 <script>
 (function () {
   // ---------------- tabs
@@ -253,35 +258,65 @@ td.n { color: var(--muted); width: 3.2em; }
     ground.rotation.x = -Math.PI / 2; ground.position.y = -0.02; scene.add(ground);
     const grid = new THREE.GridHelper(80, 16, 0x8d938f, 0xa7aca8); grid.position.y = 0.01; scene.add(grid);
 
-    let glbBuf = null;
-    try {
-      const bin = atob(window.BEFFROI_GLB_B64 || '');
-      const u8 = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-      glbBuf = u8.buffer;
-    } catch (e) { glbBuf = null; }
-    if (!glbBuf || !glbBuf.byteLength) { status.textContent = 'The model file could not be loaded.'; return; }
-    new THREE.GLTFLoader().parse(glbBuf, '', gltf => {
-      model = gltf.scene;
-      // the GLB root already converts mm -> m and Z-up -> Y-up
-      model.updateMatrixWorld(true);
-      let box = new THREE.Box3().setFromObject(model);
-      const s = box.getSize(new THREE.Vector3());
-      if (s.z > s.y) { model.rotation.x = -Math.PI / 2; model.updateMatrixWorld(true); box = new THREE.Box3().setFromObject(model); }
-      const c = box.getCenter(new THREE.Vector3());
-      model.position.x -= c.x; model.position.z -= c.z; model.position.y -= box.min.y;
-      model.traverse(o => { if (o.isMesh && o.material) { o.material.side = THREE.DoubleSide; } });
-      scene.add(model);
-      H = box.getSize(new THREE.Vector3()).y;
-      status.hidden = true;
-      setView('iso', true);
-    }, () => { status.textContent = 'The model file could not be read.'; });
+    loadModel('v2', true);
 
     applyTheme();
     resize();
     window.addEventListener('resize', resize);
     loop();
   }
+
+  // ---------------- model versions: v2 is embedded, v1 is fetched when first asked for
+  const SRC = { v1: { file: 'beffroi_model.js', key: 'BEFFROI_GLB_B64' }, v2: { file: 'beffroi_v2_model.js', key: 'BEFFROI_V2_GLB_B64' } };
+  const cache = {};
+  let current = null;
+  function b64buf(b64) {
+    const bin = atob(b64 || ''); const u8 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    return u8.buffer;
+  }
+  function withData(name, cb) {
+    const src = SRC[name];
+    if (window[src.key]) return cb(window[src.key]);
+    const el = document.createElement('script'); el.src = src.file;
+    el.onload = () => cb(window[src.key]);
+    el.onerror = () => { status.hidden = false; status.textContent = 'The ' + name + ' model file could not be loaded.'; };
+    document.head.appendChild(el);
+  }
+  function place(obj) {
+    if (model) scene.remove(model);
+    model = obj; scene.add(model);
+    H = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3()).y;
+  }
+  function loadModel(name, first) {
+    if (!scene || name === current) return;
+    current = name;
+    document.querySelectorAll('[data-model]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.model === name)));
+    if (cache[name]) { place(cache[name]); return; }
+    status.hidden = false; status.textContent = 'Loading model ' + name + '…';
+    withData(name, b64 => {
+      let buf;
+      try { buf = b64buf(b64); } catch (e) { buf = null; }
+      if (!buf || !buf.byteLength) { status.textContent = 'The model file could not be loaded.'; return; }
+      new THREE.GLTFLoader().parse(buf, '', gltf => {
+        const obj = gltf.scene;
+        // the GLB root already converts mm -> m and Z-up -> Y-up
+        obj.updateMatrixWorld(true);
+        let box = new THREE.Box3().setFromObject(obj);
+        const s = box.getSize(new THREE.Vector3());
+        if (s.z > s.y) { obj.rotation.x = -Math.PI / 2; obj.updateMatrixWorld(true); box = new THREE.Box3().setFromObject(obj); }
+        // centre on the tower axis (model origin), not the bounding box: giants make it asymmetric
+        obj.position.y -= box.min.y;
+        obj.traverse(o => { if (o.isMesh && o.material) { o.material.side = THREE.DoubleSide; } });
+        cache[name] = obj;
+        if (current !== name) return;
+        place(obj);
+        status.hidden = true;
+        if (first) setView('iso', true);
+      }, () => { status.textContent = 'The model file could not be read.'; });
+    });
+  }
+  document.querySelectorAll('[data-model]').forEach(b => b.addEventListener('click', () => loadModel(b.dataset.model)));
 
   function applyTheme() {
     if (!scene) return;

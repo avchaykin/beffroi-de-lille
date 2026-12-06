@@ -3,9 +3,12 @@ pinnacles, side-bay corner loggias (open belvederes with a fluted column), galle
 turrets, stair recesses and the level-I terrace.
 
 Survey and sources: research/v2/base.md (item numbers in comments refer to its inventory).
-Envelope (fitted to the MEL 2020 mesh): brick body d = 6.2, corner piers d = 6.75, side bays top
-22.2, central bay 23.75, gallery: upper central bay d 5.4, stair fronts d ~5.35, buttresses
-5.25 -> 4.84, terrace floor 27.47 (drawing level I; mesh edge 27.4-27.6).
+Envelope (fitted to the MEL 2020 mesh): brick body d = 6.6, corner piers d = 6.75, side bays top
+22.05, central bay 23.75, gallery: upper central bay d 5.72, open stair flights rising inward (d 5.0 at
+24.6 -> 4.05 at 27.2), buttresses 5.55 -> 4.8, turrets on the diagonals at 3.44, terrace floor 27.47
+(drawing level I) with its edge at d 4.8 beside the balconies.
+An adjoining building against the NE face (mesh) is drawn as a plain context block (group
+base_adjoining_building).
 The foot balcony of each face (slab, end posts, railing, lamp bar) is drawn by v2_shaft
 (BALCONY = False here, so it is not drawn twice).
 
@@ -29,13 +32,18 @@ from v2_common import (
 DESIGN_1928 = False        # True: 1928 chequer band + balustrade loggia on the NE and SE faces
 BALCONY = False            # items 57/58: the foot balcony is owned by v2_shaft (slab, posts, railing, lamps)
 
-H = 6.2                    # brick body face plane
+H = 6.2                    # template face plane (face details are drawn against it, then shifted)
+HB = 6.6                   # brick body face plane, side bays (mesh 2020: 6.55-6.7 at z 5-19, all faces)
+DD = HB - H                # outward shift of the face template (side bays, pilasters, portal, rosette band)
+CB = 5.7                   # recessed central bay plane 10.45-23.7 (mesh: 5.65-5.72 brick, 5.1-5.45 great window)
+DDC = CB - H               # shift of the central composition (great window .. triple window)
+CB_H = 2.2                 # half width of the central recess (inner pilaster fascia 2.17)
 PIER = 6.75                # corner pier front
-SIDE_TOP = 22.2            # side bays / base roof
+SIDE_TOP = 22.05           # side bays / base roof (mesh: face ends 21.9-22.05; photo lintel top ~22.1)
 CORE = 4.33                # gallery core (= first shaft stage half width)
-UPPER = 5.4                # gallery upper central bay front (mesh 5.40-5.47)
+UPPER = 5.72               # gallery upper central bay front (mesh 2020: 5.70-5.77 at |h| < 0.6, z 24-26.3)
 TERR = 27.47               # level I terrace floor
-TURRET = 3.6               # turret shaft centre (x = y) on the diagonals (level-I plan: ring centres ~3.6)
+TURRET = 3.44              # turret shaft centre (x = y); mesh shaft front u 5.42-5.47 on the diagonals (R 0.58)
 RECESS = 3.95              # stair-recess back wall (plan I tread lines to v 3.98; mesh 3.5-4.1)
 LCOL = 4.15                # loggia column / turret drum centre (photo 3: projected centre h 4.1-4.17)
 VERDIGRIS = "#6f9e8f"      # copper downpipes (photo 3: clearly green, distinct material)
@@ -170,7 +178,7 @@ def railing_path(pts_hd, z0, height=1.0, pitch=0.38):
 
 
 # ================================================================= corner pier + pinnacle (+,+)
-PIER_CORE = 6.55           # pier core front, behind the rolls
+PIER_CORE = 6.67           # pier core front, behind the rolls (rolls to 6.91; mesh 6.85-6.95)
 ROLLS = ((5.865, 22.68), (6.115, 22.60), (6.365, 22.47), (6.615, 22.08))   # (h centre, top) innermost highest
 ROLL_R = 0.125
 PIN = 6.15                 # pinnacle axis (x = y); photo 3: shaft h 5.68..6.5
@@ -188,7 +196,7 @@ def corner_parts():
             conc.append(bd.Pos(x * M, y * M, zt * M) * bd.Sphere(ROLL_R * M))
             conc.append(bd.Pos(x * M, y * M, 1.85 * M) * bd.Sphere(ROLL_R * M))
     # 6. socle 0-1.8 continuing the facade plinth under the pier
-    conc.append(B(6.25, 6.25, 0, 1.25, 1.25, 1.8))
+    conc.append(B(6.3, 6.3, 0, 1.3, 1.3, 1.8))
     # 8. pinnacle: plain shaft, lobed cap drum with hanging lappets, low dome (top 23.75)
     cx = cy = PIN
     conc.append(CYL(cx, cy, 22.45, 0.41, 0.45))
@@ -252,13 +260,20 @@ def face_parts(face1928=False, door_left=False):
     for hc in (-1.5, -0.5, 0.5, 1.5):                                    # 13. mullion posts
         conc.append(fb(hc - 0.15, hc + 0.15, 5.9, 6.1, 2.05, 8.85))
         conc.append(fb(hc - 0.075, hc + 0.075, 6.0, 6.25, 2.05, 8.75))
-    conc.append(fb(-2.9, 2.9, 6.1, 6.65, 8.85, 9.05))                    # 20. lintel cornice
-    # ---- 21-22. rosette balcony
-    conc.append(fb(-2.9, 2.9, 6.1, 6.75, 9.05, 9.15))
-    conc.append(fb(-2.45, 2.45, 6.1, 6.55, 9.15, 10.1))
+    # 20/21. lintel cornice corbelled out under the rosette balcony slab (mesh 2020, |h| < 2.8:
+    #        built d 7.0 at 8.25-8.5, 7.25 at 8.5-8.75, 7.4-7.45 at 8.75-9.25)
+    conc.append(fb(-2.9, 2.9, 6.1, 6.65, 8.5, 8.68))
+    conc.append(fb(-2.9, 2.9, 6.1, 6.85, 8.68, 8.85))
+    conc.append(fb(-2.9, 2.9, 6.1, 7.05, 8.85, 9.15))
+    # ---- 21-22. rosette balcony: parapet stands on the slab, 0.3 further out than drawn on the template
+    #      (mesh 2020: parapet front 7.2-7.3, coping 7.2-7.4 across |h| < 2.8)
+    _r0 = len(conc)
+    #      parapet to 10.25, coping 10.25-10.47 (mesh: coping front 7.3-7.4 up to ~10.47)
+    conc.append(fb(-2.45, 2.45, 5.8, 6.1, 9.15, 10.25))
+    conc.append(fb(-2.45, 2.45, 6.1, 6.55, 9.15, 10.25))
     for hc in (-2.5, -1.5, -0.5, 0.5, 1.5, 2.5):
-        conc.append(fb(hc - 0.06, hc + 0.06, 6.1, 6.63, 9.15, 10.1))
-    conc.append(fb(-2.9, 2.9, 6.1, 6.85, 10.1, 10.3))
+        conc.append(fb(hc - 0.06, hc + 0.06, 6.1, 6.63, 9.15, 10.25))
+    conc.append(fb(-2.9, 2.9, 5.8, 6.66, 10.25, 10.47))                 # coping
     for hc in (-2.0, -1.0, 0.0, 1.0, 2.0):
         conc.append(fb(hc - 0.425, hc + 0.425, 6.5, 6.58, 9.2, 10.05))     # square panel
         conc.append(dring(hc, 9.62, 0.25, 0.31, 6.55, 6.64))             # roundel rim
@@ -268,29 +283,34 @@ def face_parts(face1928=False, door_left=False):
         for s in (-1, 1):
             conc.append(dbar(hc + s * 0.08, 9.62, 0.2, 0.05, s * 35, 6.58, 6.65))
         conc.append(dbar(hc, 9.55, 0.03, 0.22, 0, 6.58, 6.66))
+    conc[_r0:] = [move(x, dd=0.3) for x in conc[_r0:]]
+    # ---- central composition 10.3-22 (items 23-37): drawn on the template plane, then moved back to the
+    #      recessed central bay plane CB (see the end of this function)
+    _L = (brick, conc, glass, iron, pipes, cuts, join)
+    _m0 = [len(x) for x in _L]
     # ---- 23-25. great window with mullions and transom; 32. surround with shaped head
     # openings of the composition (photo 3): great window, 3 octagon slits, 2 side lattice lights,
     # 3 frieze grille compartments
     SLITS = [(-0.58, -0.36), (-0.13, 0.09), (0.29, 0.51)]
     SIDE = [(-1.55, -1.15), (1.15, 1.55)]
     FRIEZE = [(-1.55, -1.15), (-0.75, 0.75), (1.15, 1.55)]
-    holes = [fb(-1.6, 1.6, 6.1, 6.4, 10.3, 13.8)]
+    holes = [fb(-1.6, 1.6, 6.1, 6.4, 10.45, 13.8)]
     holes += [fb(a, b, 6.1, 6.45, 14.4, 15.35) for a, b in SLITS]
     holes += [fb(a, b, 6.1, 6.45, 14.05, 15.55) for a, b in SIDE]
     holes += [fb(a, b, 6.1, 6.45, 15.95, 16.4) for a, b in FRIEZE]
     hole_c = bd.Compound(holes)
-    cuts.append(fb(-1.6, 1.6, 5.95, 6.5, 10.3, 13.8))
+    cuts.append(fb(-1.6, 1.6, 5.95, 6.5, 10.45, 13.8))
     cuts += [fb(a, b, 6.12, 6.5, 14.4, 15.35) for a, b in SLITS]
     cuts += [fb(a, b, 6.1, 6.5, 14.05, 15.55) for a, b in SIDE]
     cuts += [fb(a, b, 6.1, 6.5, 15.95, 16.4) for a, b in FRIEZE]
-    conc.append(fb(-1.8, 1.8, 6.2, 6.24, 10.3, 16.75) - hole_c)
-    glass.append(fb(-1.6, 1.6, 5.95, 5.99, 10.3, 13.8))
-    conc.append(fb(-1.6, 1.6, 5.95, 6.25, 10.3, 10.42))                 # sill
+    conc.append(fb(-1.8, 1.8, 6.2, 6.24, 10.45, 16.75) - hole_c)
+    glass.append(fb(-1.6, 1.6, 5.95, 5.99, 10.45, 13.8))
+    conc.append(fb(-1.6, 1.6, 5.95, 6.25, 10.45, 10.57))                # sill (photo: glass from ~10.6)
     for hc in (-0.95, 0.95):
-        conc.append(fb(hc - 0.1, hc + 0.1, 5.95, 6.15, 10.3, 13.8))
-    conc.append(fb(-0.03, 0.03, 5.95, 6.08, 10.3, 13.8))
+        conc.append(fb(hc - 0.1, hc + 0.1, 5.95, 6.15, 10.45, 13.8))
+    conc.append(fb(-0.03, 0.03, 5.95, 6.08, 10.45, 13.8))
     conc.append(fb(-1.6, 1.6, 5.95, 6.12, 12.45, 12.55))
-    conc += sym(fb, 1.8, 1.95, 6.2, 6.3, 10.3, 16.75)
+    conc += sym(fb, 1.8, 1.95, 6.2, 6.3, 10.45, 16.75)
     conc.append(fb(-1.95, 1.95, 6.2, 6.3, 16.75, 16.9))
     conc.append(fb(-1.6, 1.6, 6.2, 6.32, 16.9, 17.0))
     conc += sym(fb, 1.6, 1.95, 6.2, 6.3, 16.6, 16.75)                     # stepped corners
@@ -364,6 +384,7 @@ def face_parts(face1928=False, door_left=False):
                      fb(a, b, 6.0, 6.12, zt - 0.1, zt)]
         conc.append(fb(-1.45, 1.5, 6.15, 6.3, 21.35, 21.55))
         conc.append(fb(-0.75, 0.8, 6.15, 6.3, 21.55, 21.75))
+    _m1 = [len(x) for x in _L]
 
     # ================================================================ side bays (both sides), axis h 4.26
     for s in (1, -1):
@@ -372,51 +393,87 @@ def face_parts(face1928=False, door_left=False):
 
         def sh(h):
             return s * h
+        def liners(h0, h1, d0, d1, z0, z1, t=0.03):
+            """14. stone linings on the 4 reveal faces of an opening h0..h1 x z0..z1, depth d0..d1."""
+            return [sb(h0, h0 + t, d0, d1, z0, z1), sb(h1 - t, h1, d0, d1, z0, z1),
+                    sb(h0, h1, d0, d1, z0, z0 + t), sb(h0, h1, d0, d1, z1 - t, z1)]
         door = door_left and s < 0
         if door:
-            # ---- 39-40. ground doorway with console head (drawing d_sideL; SW face W bay only)
-            cuts.append(sb(3.6, 4.9, 5.9, 6.5, 0.0, 4.9))
-            glass.append(sb(3.6, 4.9, 5.9, 5.94, 0.0, 4.9))
-            conc.append(sb(3.6, 4.9, 5.9, 6.05, 0.0, 0.17))                 # threshold
-            conc += [sb(3.3, 3.6, 6.1, 6.3, 0.2, 2.0), sb(4.9, 5.55, 6.1, 6.3, 0.2, 2.0),
-                     sb(3.3, 3.6, 6.1, 6.38, 0.0, 0.2), sb(4.9, 5.55, 6.1, 6.38, 0.0, 0.2)]
-            conc += [sb(3.45, 3.6, 6.1, 6.32, 0.0, 4.9), sb(4.9, 5.05, 6.1, 6.32, 0.0, 4.9)]
-            for hc in (3.6, 4.9):                                         # console heads
+            # ---- 39-40. ground doorway with console head (drawing: opening h 3.35..5.55; photo 3: dark
+            #      opening h 3.9..5.4; SW face W bay only). Deep porch to built d 4.85 up to 3.6 (mesh
+            #      2020: 4.8-5.7 at z 0.5-3.5), shallow transom light above; the outer edge meets the giants'
+            #      notch (h 5.34), so there is no outer jamb
+            cuts.append(sb(3.45, 5.3, 5.9, 6.5, 0.0, 4.9))
+            cuts.append(sb(3.45, 5.3, 4.4, 6.5, 0.0, 3.6))                 # porch
+            glass.append(sb(3.6, 5.15, 4.42, 4.46, 0.0, 3.45))              # door at the back of the porch
+            glass.append(sb(3.45, 5.3, 5.9, 5.94, 3.6, 4.9))                # transom light
+            conc += [sb(3.45, 3.6, 4.4, 5.9, 0.0, 3.6), sb(5.15, 5.3, 4.4, 5.9, 0.0, 3.6),   # reveal returns
+                     sb(3.45, 5.3, 4.4, 5.9, 3.45, 3.6),                     # porch soffit
+                     sb(3.45, 5.3, 4.4, 6.05, 0.0, 0.05), sb(3.45, 5.3, 5.9, 6.05, 0.0, 0.17)]  # floor, threshold
+            conc += liners(3.45, 5.3, 5.9, 6.2, 0.0, 4.9)
+            conc += [sb(3.3, 3.45, 6.1, 6.3, 0.2, 2.0), sb(3.3, 3.45, 6.1, 6.38, 0.0, 0.2)]
+            conc.append(sb(3.3, 3.45, 6.1, 6.32, 0.0, 4.9))                 # inner jamb
+            for hc in (3.45, 5.3):                                        # console heads
                 sg = 1 if hc < 4 else -1
                 pts = [(hc, 4.45), (hc, 4.9), (hc + sg * 0.25, 4.9), (hc + sg * 0.25, 4.8),
                        (hc + sg * 0.1, 4.68), (hc + sg * 0.07, 4.45)]
                 conc.append(prof_hz([(sh(a), z) for a, z in pts], 5.9, 6.3))
-            conc.append(sb(3.45, 5.05, 6.1, 6.36, 4.9, 5.25))              # door lintel
+            conc.append(sb(3.3, 5.34, 6.1, 6.36, 4.9, 5.25))               # door lintel
+            conc.append(sb(3.0, 3.45, 6.1, 6.42, 1.95, 2.25))              # plinth ledge stops at the door
             frame_z0 = 5.25
         else:
             # ---- 39'. built state (photo 3, S bay): plinth across the bay, narrow glazed slit
             conc += [sb(3.3, 5.55, 6.1, 6.3, 0.2, 2.0), sb(3.3, 5.55, 6.1, 6.38, 0.0, 0.2)]
-            cuts.append(sb(3.98, 4.47, 5.95, 6.5, 2.6, 4.9))
-            glass.append(sb(3.98, 4.47, 5.97, 6.0, 2.6, 4.9))
+            conc.append(sb(3.0, 5.6, 6.1, 6.42, 1.95, 2.25))              # ledge on the plinth
+            # 21. the lower bay 2.25-6.3 is a stone-lined recess 0.4 deep (mesh 2020: 6.15-6.2 built, all
+            #     faces; photo 3: sunlit return on the pilaster at h ~3.0-3.1); its contents shift in by 0.4
+            cuts.append(sb(3.05, 5.45, 5.8, 6.5, 2.25, 6.3))
+            conc.append(sb(3.05, 5.45, 5.78, 5.81, 2.25, 6.3) - sb(3.98, 4.47, 5.7, 5.9, 2.6, 4.9))   # stone back
+            conc += [sb(3.05, 3.08, 5.8, 6.2, 2.25, 6.3), sb(5.42, 5.45, 5.8, 6.2, 2.25, 6.3),
+                     sb(3.05, 5.45, 5.8, 6.2, 6.27, 6.3)]
+            cuts.append(sb(3.98, 4.47, 5.5, 6.5, 2.6, 4.9))
+            glass.append(sb(3.98, 4.47, 5.52, 5.55, 2.6, 4.9))
+            conc += liners(3.98, 4.47, 5.5, 5.81, 2.6, 4.9)
             for zz in (3.35, 4.1):                                        # dark grille bars
-                iron.append(sb(3.98, 4.47, 6.0, 6.04, zz, zz + 0.03))
-            iron.append(sb(4.21, 4.24, 6.0, 6.04, 2.6, 4.9))
-            conc.append(sb(3.9, 4.55, 6.2, 6.36, 5.0, 5.25))               # lintel
-            frame_z0 = 2.25
-        conc.append(sb(3.0, 5.6, 6.1, 6.42, 1.95, 2.25))                  # ledge on the plinth
+                iron.append(sb(3.98, 4.47, 5.55, 5.59, zz, zz + 0.03))
+            iron.append(sb(4.21, 4.24, 5.55, 5.59, 2.6, 4.9))
+            conc.append(sb(3.9, 4.55, 5.81, 5.96, 5.0, 5.25))              # lintel
+            conc.append(sb(3.5, 5.0, 5.81, 5.9, 2.25, 6.3) - sb(3.98, 4.47, 5.7, 6.0, 2.6, 4.9))   # frame
+            frame_z0 = 6.3
         # ---- 41-43. stone frame panel: ribbed panel, band, small white-framed window
         frame = sb(3.5, 5.0, 6.2, 6.3, frame_z0, 7.6) - sb(3.92, 4.6, 6.1, 6.4, 6.7, 7.4)
-        if not door:
-            frame = frame - sb(3.98, 4.47, 6.1, 6.4, 2.6, 4.9)
         conc.append(frame)
-        rib = sb(3.92, 4.6, 6.2, 6.36, 5.4, 6.2)
-        for k in range(5):
-            x0 = 3.92 + (k + 0.5) * 0.68 / 5
-            rib = rib - sb(x0 - 0.025, x0 + 0.025, 6.32, 6.4, 5.45, 6.15)
-        conc.append(rib)
+        if door:
+            # 41-42. drawing (bay hidden by trees in every photo): ringed medallion between two
+            #        3-slot fluted plaques over the doorway lintel
+            hc = sh(4.26)
+            for r, d1 in ((0.5, 6.35), (0.375, 6.4), (0.25, 6.45)):        # stepped concentric rings
+                conc.append(dcyl(hc, 5.77, r, 6.25, d1))
+            conc.append(dring(hc, 5.77, 0.44, 0.5, 6.3, 6.39))
+            for a, b in ((3.58, 3.76), (4.76, 4.94)):
+                pl = sb(a, b, 6.25, 6.4, 5.4, 6.12)
+                for k in range(3):
+                    x0 = a + (k + 0.5) * (b - a) / 3
+                    pl = pl - sb(x0 - 0.018, x0 + 0.018, 6.36, 6.45, 5.46, 6.06)
+                conc.append(pl)
+        else:
+            # 41'. built state (photo 3, S bay): fluted panel under the small window, no medallion
+            rib = sb(3.92, 4.6, 5.81, 5.96, 5.4, 6.2)
+            for k in range(5):
+                x0 = 3.92 + (k + 0.5) * 0.68 / 5
+                rib = rib - sb(x0 - 0.025, x0 + 0.025, 5.92, 6.0, 5.45, 6.15)
+            conc.append(rib)
         # 41'. sunk stone panels flanking the frame, full bay width (photo 3: grey stone 2.4-5.5)
-        pz0 = 5.25 if door else frame_z0
         for a, b in ((3.05, 3.5), (5.0, 5.45)):
-            cuts.append(sb(a, b, 6.15, 6.5, pz0, 5.55))
-            conc.append(sb(a, b, 6.15, 6.25, pz0, 5.55))
-            conc.append(sb(a, b, 6.25, 6.3, pz0, 5.55) - sb(a + 0.04, b - 0.04, 6.2, 6.35, pz0 + 0.04, 5.51))
+            if door:
+                cuts.append(sb(a, b, 6.15, 6.5, 5.25, 5.55))
+                conc.append(sb(a, b, 6.15, 6.25, 5.25, 5.55))
+                conc.append(sb(a, b, 6.25, 6.3, 5.25, 5.55) - sb(a + 0.04, b - 0.04, 6.2, 6.35, 5.29, 5.51))
+            else:                                                         # on the recess back
+                conc.append(sb(a, b, 5.81, 5.87, 2.25, 5.55) - sb(a + 0.04, b - 0.04, 5.75, 5.9, 2.29, 5.51))
         conc.append(sb(3.05, 5.45, 6.2, 6.38, 6.3, 6.65))                 # band across the bay
         cuts.append(sb(3.92, 4.6, 5.95, 6.5, 6.7, 7.4))                   # 43. small window
+        conc += liners(3.92, 4.6, 5.95, 6.2, 6.7, 7.4)
         glass.append(sb(3.98, 4.54, 6.02, 6.05, 6.76, 7.34))
         join.append(sb(3.92, 4.6, 6.0, 6.1, 6.7, 7.4) - sb(3.98, 4.54, 5.9, 6.2, 6.76, 7.34))
         conc.append(sb(5.4, 5.55, 6.1, 6.36, 2.25, 8.55))                 # outer jamb against the pier
@@ -441,7 +498,7 @@ def face_parts(face1928=False, door_left=False):
         # ---- 47. stone facing from 18.0 (brick below), fan corbels, small blocks, pendant drops
         op = [sb(3.18, 4.09, 5.0, 6.5, 20.0, 21.75), sb(4.48, 5.6, 5.0, 6.5, 20.0, 21.75)]
         gap = sb(3.18, 5.6, 5.7, 6.5, 18.8, 19.05)
-        conc.append(sb(2.95, 5.75, 6.0, 6.25, 18.0, 22.2) - op[0] - op[1] - gap)
+        conc.append(sb(2.95, 5.75, 6.0, 6.25, 18.0, SIDE_TOP) - op[0] - op[1] - gap)
         conc.append(sb(3.05, 5.6, 6.0, 6.45, 18.45, 18.8))                # projecting slab
         for hc in (3.635, 5.04):
             for (w, z0, z1, d) in ((0.2, 17.95, 18.12, 6.32), (0.35, 18.12, 18.29, 6.38), (0.5, 18.29, 18.45, 6.44)):
@@ -454,12 +511,12 @@ def face_parts(face1928=False, door_left=False):
         # ---- 49. mask blocks (stylised faces) under each opening, behind the posts
         conc.append(move(mask_block(0.455), sh(3.635)))
         conc.append(move(mask_block(0.56), sh(5.04)))
-        # ---- 50. loggia: continuous posts with rounded heads, jambs, lintel; openings into the corner
-        conc.append(sb(4.09, 4.48, 6.0, 6.42, 18.0, 22.25))
-        conc.append(dhead(sh(4.285), 22.25, 0.195, 6.0, 6.42))
-        conc.append(sb(2.95, 3.18, 6.0, 6.42, 18.0, 22.2))
-        conc.append(sb(5.6, 5.75, 6.0, 6.42, 18.0, 22.2))
-        conc.append(sb(3.05, 5.6, 6.0, 6.25, 21.75, 22.1))                # lintel
+        # ---- 50. loggia: continuous posts ending flat just above the lintel (photo 3: top ~22.2, no
+        #      rounded head), jambs, lintel 21.7-22.05 (mesh: face ends 21.9-22.05)
+        conc.append(sb(4.09, 4.48, 6.0, 6.42, 18.0, SIDE_TOP + 0.12))
+        conc.append(sb(2.95, 3.18, 6.0, 6.42, 18.0, SIDE_TOP))
+        conc.append(sb(5.6, 5.75, 6.0, 6.42, 18.0, SIDE_TOP))
+        conc.append(sb(3.05, 5.6, 6.0, 6.25, 21.7, SIDE_TOP))             # lintel
         cuts.append(sb(3.05, 5.6, 3.4, 6.5, 20.0, 21.75))                 # loggia void back to the pier
         cuts.append(gap)
         conc += [sb(3.05, 5.6, 3.4, 6.0, 21.69, 21.75),                   # concrete ceiling, floor, back, side
@@ -471,10 +528,15 @@ def face_parts(face1928=False, door_left=False):
         # ---- 66. verdigris downpipes inside the loggia, with rainwater heads
         #      symmetric: one per loggia beside the buttress flank (h 3.2); the neighbour face's pipe
         #      projects to h ~5.3 from this face (photo 3: 4 pipes seen on the SW face)
+        #      photo 3 (S corner): pipe at d ~5.4, rainwater head 23.45-23.95; the pipe then climbs the
+        #      buttress batter (gallery_face)
         for hc in (3.2,):
-            pipes.append(CYL(-5.3, -sh(hc), 20.04, 0.055, 23.3 - 20.04))
-            pipes.append(B(-5.3, -sh(hc), 23.3, 0.3, 0.3, 0.45))
-            pipes.append(B(-5.3, -sh(hc), 23.75, 0.36, 0.36, 0.08))
+            pipes.append(CYL(-5.05, -sh(hc), 20.04, 0.055, 23.45 - 20.04))
+            pipes.append(B(-5.05, -sh(hc), 23.45, 0.3, 0.3, 0.45))
+            pipes.append(B(-5.05, -sh(hc), 23.9, 0.36, 0.36, 0.08))
+    # template -> built planes: central composition to CB, everything else out to the body plane HB
+    for lst, a, b in zip(_L, _m0, _m1):
+        lst[:] = [move(x, dd=(DDC if a <= i < b else DD)) for i, x in enumerate(lst)]
     return brick, conc, glass, iron, pipes, cuts, join
 
 
@@ -501,27 +563,33 @@ def mask_block(hw):
 
 # ================================================================= gallery stage (SW template)
 def gallery_face():
-    brick, conc, glass, iron = [], [], [], []
+    brick, conc, glass, iron, pipes = [], [], [], [], []
     # 52. lower central bay, 53. cornice ears, 54. upper narrow bay with stone edge pilasters
     #     one continuous slit 22.95-24.8 (photo 3); niche back at the upper-bay plane d 5.4 (mesh 5.34-5.54)
-    slit = fb(-0.125, 0.125, 5.25, 6.3, 22.95, 24.68) + dcyl(0.0, 24.68, 0.125, 5.25, 5.7)
-    brick.append(fb(-2.17, 2.17, CORE, H, SIDE_TOP, 23.75) - fb(-0.65, 0.65, UPPER, 6.3, 23.1, 24.7) - slit)
-    brick.append(fb(-1.05, 1.05, CORE, UPPER, 23.75, 27.1) - slit)
-    conc += sym(fb, 0.8, 1.05, 5.3, UPPER + 0.07, 24.1, 27.1)
-    # ears, ear-end blocks and pilasters end on the 45° gallery chamfer |x|+|y| <= 8.3 (mesh)
-    cham = ext(octo_face(7.0, 5.7), SIDE_TOP - 0.1, 24.2)
-    conc += [x & cham for x in sym(fb, 0.8, 2.95, 5.0, 6.45, 23.8, 24.1)]
-    conc += [x & cham for x in sym(fb, 2.17, 2.95, 5.0, 6.3, 23.6, 23.8)]
-    conc += [x & cham for x in sym(fb, 2.17, 2.95, CORE, 6.25, SIDE_TOP, 23.6)]   # pilasters carried up to the ears
+    #     lower bay continues the recessed central bay plane CB (mesh 5.67-5.76 at 22.2-23.25, |h| < 2.8);
+    #     photo 3 (rev/p_gal): brick across h -2.3..+2.35 up to 23.75, then the ear slab 23.75-24.05 with a
+    #     chamfered underside (no corbel course), ears h 0.6..3.1; edge pilasters h 0.6..1.05 above
+    slit = fb(-0.125, 0.125, UPPER - 0.3, 6.3, 22.95, 24.68) + dcyl(0.0, 24.68, 0.125, UPPER - 0.3, UPPER + 0.1)
+    brick.append(fb(-2.3, 2.3, CORE, CB, SIDE_TOP, 23.72) - slit)
+    brick.append(fb(-1.04, 1.04, CORE, UPPER, 23.72, 27.1) - slit)
+    conc += sym(fb, 0.62, 1.05, 5.3, UPPER + 0.06, 24.05, 27.1)
+    # ears and pilasters end on the 45° gallery chamfer |x|+|y| <= 8.6 (mesh)
+    cham = ext(octo_face(7.0, 5.4), SIDE_TOP - 0.1, 24.2)
+    ear = [(5.0, 23.72), (5.78, 23.72), (5.88, 23.82), (5.88, 24.05), (5.0, 24.05)]   # 0.1 chamfer below
+    conc += [prof_dz(ear, *hh) & cham for hh in ((0.62, 3.1), (-3.1, -0.62))]
+    conc += [x & cham for x in sym(fb, 2.3, 2.95, CORE, 5.8, SIDE_TOP, 23.72)]  # pilasters carried up to the ears
     # 55. slit window with its own narrow round head (no hood), small sill
-    glass.append(fb(-0.125, 0.125, 5.27, 5.3, 22.95, 24.68))
-    glass.append(dhead(0.0, 24.68, 0.125, 5.27, 5.3))
-    conc.append(fb(-0.3, 0.3, 5.9, 6.3, 22.8, 22.95))
-    # 56. pendant console: plain top block, narrow shaft, arrow-head tip with side ears on the slit head
-    conc.append(fb(-0.21, 0.21, UPPER, UPPER + 0.15, 26.3, 26.9))
-    conc.append(fb(-0.1, 0.1, UPPER, UPPER + 0.12, 25.3, 26.3))
+    glass.append(fb(-0.125, 0.125, UPPER - 0.22, UPPER - 0.19, 22.95, 24.68))
+    glass.append(dhead(0.0, 24.68, 0.125, UPPER - 0.22, UPPER - 0.19))
+    conc.append(fb(-0.3, 0.3, CB - 0.1, CB + 0.12, 22.8, 22.95))
+    # 56. pendant console: plain top block (photo 3: h -0.17..+0.2, z 26.5-27.0), narrow shaft, arrow-head tip
+    conc.append(fb(-0.18, 0.18, UPPER, UPPER + 0.15, 26.5, 27.0))
+    conc.append(fb(-0.1, 0.1, UPPER, UPPER + 0.12, 25.3, 26.5))
     conc.append(prof_hz([(-0.2, 25.45), (0.2, 25.45), (0.0, 24.85)], UPPER, UPPER + 0.12))
     conc += sym(fb, 0.1, 0.2, UPPER, UPPER + 0.12, 25.35, 25.5)
+    # 57'. one flat stone band under v2_shaft's foot balcony slab (photos 3/4: h -0.7..+0.75, brick and
+    #      the console head below it; the mesh's gradual growth 26.4-26.8 is overhang smear)
+    conc.append(fb(-0.75, 0.75, UPPER, UPPER + 0.2, 26.9, 27.05))
     # 57/58. balcony: drawn by v2_shaft (see BALCONY)
     if BALCONY:
         def rr(h, d0, d1, r):
@@ -535,40 +603,51 @@ def gallery_face():
             path.append((0.6 + 0.4 * math.cos(math.radians(a)), 5.55 + 0.4 * math.sin(math.radians(a))))
         path.append((1.05, UPPER))
         iron += railing_path(path, TERR, height=1.15)
-    # 59. side recesses: stone sill + block, full-width stepped flight rising toward the core,
-    #     concrete recess back at d 3.95 (plan I, mesh); 65. no terrace railing/coping over the recess (photos, mesh)
-    # flight treads run across the full recess width (plan: treads parallel to the face); it descends from
-    # the terrace coping at the front (d 5.35, z 27.2) to the core (d 4.4, z 24.6): seen from the street as
-    # stepped soffit blocks (photo 3: lines every ~0.43 m), front high (mesh: d ~5.4 up to 27.3)
-    rise = (27.2 - 24.6) / 6
+    # 59. side recesses: stone sill course + ledge, then an open flight of 6 steps rising toward the core
+    #     (mesh 2020, all faces at h +-1.75: d ~4.9 at 24.6 receding to ~4.0 at 27.2; photo 3: dark voids
+    #     with lit riser lines every ~0.43 m); concrete recess back at d 3.95; open to the terrace above
     for s in (1, -1):
         hs = sorted((s * 1.05, s * 2.45))
-        conc.append(fb(*hs, CORE, 5.45, 24.0, 24.4))
-        conc.append(fb(*hs, CORE, 5.55, 24.4, 24.6))
-        hf = sorted((s * 1.1, s * 2.45))
+        conc.append(fb(*hs, CORE, 5.05, 24.05, 24.4))
+        conc.append(fb(*hs, CORE, 5.15, 24.4, 24.6))
+        hf = sorted((s * 1.07, s * 2.43))
         for i in range(6):
-            zt = 27.2 - i * rise
-            d1 = 5.35 - 0.19 * i
-            d0 = RECESS if i == 5 else d1 - 0.19
-            conc.append(fb(*hf, d0, d1, max(24.6, zt - 0.62), zt))
-        conc.append(fb(*sorted((s * 1.05, s * 2.45)), RECESS - 0.05, RECESS, 24.6, 27.1))
-        conc.append(fb(*sorted((s * 1.03, s * 1.07)), RECESS, 5.3, 24.4, 27.1))   # stone side of the recess
-    # 63. battered buttresses flanking the turrets, tall cubic capital blocks
+            conc.append(fb(*hf, RECESS, 5.0 - 0.19 * i, 24.6, 24.6 + 0.433 * (i + 1)))
+        conc.append(fb(*hs, RECESS - 0.05, RECESS, 24.6, 27.1))
+        conc.append(fb(*sorted((s * 1.03, s * 1.07)), RECESS, 5.15, 24.4, 27.1))   # stone side of the recess
+    # 63. battered buttresses flanking the turrets (mesh at h +-2.8: 5.15 at 24.3, 4.85 at 26.0), tall cubic
+    #     capital blocks 26.1-27.25 (photo 3: slight overhang); start at h 2.43 so they mask the recess cut
     for s in (1, -1):
-        conc.append(prof_dz([(CORE - 0.05, SIDE_TOP), (5.2, SIDE_TOP), (4.5, 26.5), (CORE - 0.05, 26.5)],
-                            *sorted((s * 2.45, s * 3.05))))
-        conc.append(fb(*sorted((s * 2.45, s * 3.1)), CORE, 4.95, 26.5, 27.25))
-    return brick, conc, glass, iron
+        conc.append(prof_dz([(CORE - 0.05, SIDE_TOP), (5.55, SIDE_TOP), (5.17, 24.3), (4.8, 26.1),
+                             (CORE - 0.05, 26.1)], *sorted((s * 2.43, s * 3.05))))
+        conc.append(fb(*sorted((s * 2.43, s * 3.1)), CORE, 4.92, 26.1, 27.25))
+        # 66'. copper downpipe from the rainwater head (23.45-23.95) up the buttress batter (photo 3)
+        pipes.append(rod((-5.42, -s * 3.15, 23.95), (-4.86, -s * 2.95, 26.1), 0.05))
+    return brick, conc, glass, iron, pipes
+
+
+def corner_mass():
+    """17. stone corner mass behind the trumpets, between the pilaster stubs (mesh 2020: chamfer face
+    |x|+|y| ~8.55 at 22.4-22.8, receding to ~7.6 at 23.85 where it meets the core under the turret);
+    the central lower bays (|h| < 2.3) are cut out."""
+    def oc(sq, s_):
+        return octo_face(sq, 2 * sq - s_)
+    low = ext(oc(5.75, 8.55), SIDE_TOP, 22.8)
+    top = bd.loft([bd.Pos(0, 0, 22.8 * M) * oc(5.75, 8.55), bd.Pos(0, 0, 23.85 * M) * oc(5.75, 7.64)])
+    holes = rot4([fb(-2.3, 2.3, 0.0, 7.0, SIDE_TOP - 0.1, 24.0)])
+    return [(low + top) - bd.Compound(holes)]
 
 
 def turret():
-    """1, 60-62. corner (+,+): loggia fluted column, drum, oblique funnel skirt (tangent on the inner side),
+    """1, 60-62. corner (+,+): loggia fluted column, foot drum, oblique funnel (tangent on the inner side),
     12-flute shaft, fluted cushion collar."""
-    out = [bd.Pos(LCOL * M, LCOL * M, 0) * pext(star(0.95, 0.88, 12), 19.95, 22.15)]
-    cham = ext(octo_face(7.0, 5.7), 22.0, 24.0)                        # trimmed to the gallery chamfer x+y <= 8.3
-    out.append(CYL(LCOL, LCOL, 22.15, 0.98, 0.35) & cham)
-    out.append(bd.loft([bd.Pos(LCOL * M, LCOL * M, 22.5 * M) * bd.Circle(0.98 * M),
-                        bd.Pos(TURRET * M, TURRET * M, 23.85 * M) * bd.Circle(0.58 * M)]) & cham)
+    out = [bd.Pos(LCOL * M, LCOL * M, 0) * pext(star(0.95, 0.88, 12), 19.95, SIDE_TOP)]
+    # 61. 'trumpet' (photo 3 zoom, S corner, 330 px/m): vertical foot drum to 22.7 (lit top edge), then an
+    #     oblique cone to 23.77 where the shaft starts (base h 3.20-5.17, top h 3.38-4.20)
+    out.append(CYL(4.0, 4.0, SIDE_TOP, 0.95, 22.7 - SIDE_TOP))         # foot drum
+    out.append(bd.loft([bd.Pos(4.0 * M, 4.0 * M, 22.7 * M) * bd.Circle(0.92 * M),
+                        bd.Pos(3.45 * M, 3.45 * M, 23.75 * M) * bd.Circle(0.6 * M)]))
+    out.append(CYL(TURRET, TURRET, 23.75, 0.62, 0.1))                 # neck ring at the cone top
     out.append(bd.Pos(TURRET * M, TURRET * M, 0) * pext(star(0.58, 0.51, 12), 23.85, 26.6))
     # two-tier rounded cushion collar, ~10% wider than the shaft, mid groove, 12 vertical grooves (photos 3/4)
     prof = [(0.0, 26.6), (0.58, 26.6), (0.62, 26.65), (0.64, 26.75), (0.63, 26.83), (0.61, 26.9),
@@ -596,8 +675,10 @@ def floodlights():
 def base_parts():
     brick, conc, glass, iron, pipes, join = [], [], [], [], [], []
 
-    # 1. brick body: square d 6.2 to the side-bay roof 22.2
-    body = B(0, 0, 0, 2 * H, 2 * H, SIDE_TOP)
+    # 1. brick body: square d HB to the side-bay roof 22.2, central bay recessed to CB from 10.3 up
+    #    (mesh 2020, SW and NW faces, NE/SE above 21.5: d 5.65-5.72 at |h| < 2, against 6.6 side bays)
+    body = B(0, 0, 0, 2 * HB, 2 * HB, SIDE_TOP)
+    recess = fb(-CB_H, CB_H, CB, HB + 0.1, 10.45, SIDE_TOP + 0.05)
     std = face_parts(False)
     faces = [face_parts(False, door_left=True)]
     for k in range(1, 4):
@@ -614,32 +695,46 @@ def base_parts():
         glass += [rot * s for s in g]
         iron += [rot * s for s in i]
         pipes += [rot * s for s in p]
-        all_cuts += [rot * s for s in cu]
+        all_cuts += [rot * s for s in cu] + [rot * recess]
+        # stone reveals of the recess (the pilasters' inner returns), CB .. pilaster back
+        conc += [rot * x for x in sym(fb, CB_H - 0.01, CB_H + 0.1, CB - 0.02, HB - 0.01, 10.45, SIDE_TOP)]
+        conc.append(rot * fb(-CB_H, CB_H, CB - 0.02, HB + 0.3, 10.43, 10.48))   # stone sill of the recess
     brick.insert(0, body - bd.Compound(all_cuts))
-    conc.append(B(0, 0, SIDE_TOP, 2 * H, 2 * H, 0.03))                 # stone roof skin of the side bays
+    conc.append(B(0, 0, SIDE_TOP, 2 * HB, 2 * HB, 0.03) - bd.Compound(rot4([recess])))   # roof skin
+
+    # SW door bay: stone facing on the sliver between the widened doorway (h -5.3) and the giants' notch
+    conc.append(fb(-5.338, -5.3, HB - 0.01, HB + 0.04, 0.0, 6.45))
 
     # corner piers, pinnacles (5-8), loggia columns and turrets (1, 60-62)
     conc += rot4(corner_parts())
     conc += rot4(turret())
 
     # gallery stage (52-65): core with chamfered corners under the turrets, per-face template
-    core = ext(octo_face(CORE, 1.36), SIDE_TOP, 27.1)
+    #    chamfer leg 1.3 (u 5.2): the mesh reads ~5.4 flush beside the turret (v 0.5-1.0), but photo 3 shows
+    #    the shaft standing clear of the wall with a shadowed flank, so it keeps ~0.25 of relief here
+    core = ext(octo_face(CORE, 1.3), SIDE_TOP, 27.1)
     rec = []
     for k in range(4):
         for s in (1, -1):
             rec.append(bd.Rot(0, 0, 90 * k) * fb(*sorted((s * 1.05, s * 2.45)), RECESS, CORE + 0.1, 24.6, 27.2))
     brick.append(core - bd.Compound(rec))                             # 59. stair recesses back to d 3.95
-    gb, gc, gg, gi = gallery_face()
+    # 63'. stone facing on the core chamfers behind the turrets (photo 3: grey wall between shaft and buttress)
+    conc.append(ext(octo_face(CORE - 0.02, 1.24), SIDE_TOP, 27.1))
+    gb, gc, gg, gi, gp = gallery_face()
     brick += rot4(gb)
     conc += rot4(gc)
     glass += rot4(gg)
     iron += rot4(gi)
-    # 64. level I terrace slab (top 27.47) over buttresses and corners, open over the stairwells
-    slab = ext(octo_face(5.4, 2.9), 27.1, TERR)
+    pipes += rot4(gp)
+    conc += corner_mass()
+    # 64. level I terrace slab (top 27.47): edge at d 4.8 over the buttresses and corners (mesh 4.45-4.8;
+    #     |x|+|y| <= 8.0 clears the turret collars), d 5.4 behind the foot balcony (|h| < 1.05), open over
+    #     the stairwells right to the front
+    slab = ext(octo_face(4.8, 1.6), 27.1, TERR) + rot4([fb(-1.05, 1.05, 4.0, 5.4, 27.1, TERR)])
     wells = []
     for k in range(4):
         for s in (1, -1):
-            wells.append(bd.Rot(0, 0, 90 * k) * fb(*sorted((s * 1.05, s * 2.45)), RECESS - 0.1, 5.25, 27.0, 27.6))
+            wells.append(bd.Rot(0, 0, 90 * k) * fb(*sorted((s * 1.05, s * 2.45)), RECESS - 0.1, 6.0, 27.0, 27.6))
     conc.append(slab - bd.Compound(wells))
 
     # 67. floodlights (SW and NW), only when this zone owns the balcony
@@ -647,6 +742,17 @@ def base_parts():
         iron += floodlights()
         iron += [bd.Rot(0, 0, -90) * s for s in floodlights()]
     return brick, conc, glass, iron, pipes, join
+
+
+ADJOINING = "#9c9286"       # context volume, not part of the belfry
+SHOW_ADJOINING = False       # True adds the NE adjoining building as a plain context block
+
+
+def adjoining():
+    """8/69. adjoining building against the NE face (+X): mesh 2020 plan slices z 3-21.5 show a volume
+    x 6.6..11.3, y -7..+3.3 with its roof at ~21.8-22.0, hiding the NE face below it (h < 3.3). Plain
+    context block, envelope only (its facades are unknown)."""
+    return [B(8.95, -1.85, 0, 4.7, 10.3, 21.85)]
 
 
 GIANTS_NOTCH = True        # W corner re-entrant notch for the giants column (v2_giants.interface_cuts, photo 3)
@@ -669,13 +775,27 @@ def _notch(shapes):
     return out
 
 
+def notch_lining():
+    """5. stone facing of the giants' notch walls (photo 3: grey stone all round the column, no brick):
+    thin skins on the notch walls x = -5.40 / y = 5.40 (z < 5.35) and x = -5.40 / y = 5.92 above (to 6.45),
+    added after the notch cut so they are not removed by it."""
+    far = HB + 0.1
+    return [B((-5.42 - 5.39) / 2, (5.39 + far) / 2, 0.0, 0.03, far - 5.39, 5.35),
+            B((-far - 5.39) / 2, (5.39 + 5.42) / 2, 0.0, far - 5.39, 0.03, 5.35),
+            B((-5.42 - 5.39) / 2, (5.91 + far) / 2, 5.35, 0.03, far - 5.91, 6.45 - 5.35),
+            B((-far - 5.39) / 2, (5.91 + 5.94) / 2, 5.35, far - 5.39, 0.03, 6.45 - 5.35),
+            B((-far - 5.39) / 2, (5.39 + 5.94) / 2, 5.33, far - 5.39, 0.55, 0.03)]   # soffit of the strip
+
+
 def parts():
     """Labelled groups of this zone: [(label, color, shapes), ...]."""
     b, c, g, i, p, j = base_parts()
     if GIANTS_NOTCH:
         b, c, g, i, p, j = (_notch(x) for x in (b, c, g, i, p, j))
+        c = c + notch_lining()
     return [('base_brick', BRICK, b), ('base_stone', CONCRETE, c), ('base_glass', GLASS, g),
-            ('base_iron', IRON, i), ('base_downpipes', VERDIGRIS, p), ('base_joinery', CLOCK, j)]
+            ('base_iron', IRON, i), ('base_downpipes', VERDIGRIS, p), ('base_joinery', CLOCK, j),
+            ('base_adjoining_building', ADJOINING, adjoining() if SHOW_ADJOINING else [])]
 
 
 @model

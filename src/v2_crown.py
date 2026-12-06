@@ -3,7 +3,7 @@
 with curved balconies, window rows, ball friezes, diamond-point parapets, open loggia, crest.
 
 Survey and sources: research/v2/crown.md (item numbers in comments refer to its inventory).
-Plan: square with 45 deg chamfers (chamfer face at diag 5.45 = x + y = 7.71 m), big piers at
+Plan: square with 45 deg chamfers (chamfer face at diag 5.38 = x + y = 7.61 m), big piers at
 h = +-2.70 (front d 4.95), intermediate fins at h = +-0.88, 3 bays per face; corner turrets are
 quarter-round balconies centred at (+-2.85, +-2.85).
 Face frame: details are built for the +Y face (h = x, d = y) and copied with rot4; corner details
@@ -13,13 +13,21 @@ Edit only this zone here; shared frame/levels/helpers are in v2_common.py.
 Preview alone: cad run src/v2_crown.py
 """
 import math
+import random
 import build123d as bd
 from v2_common import (
-    model, M, C, MIN, CONCRETE, GLAZED, GLASS, IRON, CLOCK, B, CYL, octo_face, ext, rot4, groups,
+    model, M, C, MIN, CONCRETE, IRON, CLOCK, B, CYL, octo_face, ext, rot4, groups,
 )
 
 SQ2 = math.sqrt(2.0)
-DIAG = 5.45                  # chamfer face distance along the diagonal (63.2-67.4)
+# zone-local palette (photos rb_low / gros_plan): cream window joinery, mottled blue-violet glaze
+WINDOW_FRAME = "#d9d6cc"
+CROWN_GLAZED = "#50525f"     # mid blue-grey glaze (photo rb_low brick ~0.6 of the concrete band)
+GLAZED_LIGHT = "#5e6172"     # mottle within ~+-15 % of the base
+GLAZED_DARK = "#43455a"
+CROWN_GLASS = "#6c7590"      # reflective blue-grey panes, lighter than the brick (rb_low / rb_top)
+NET_GREY = "#6e6e6e"         # fine pigeon netting in the turret arches (reads as a haze)
+DIAG = 5.38                  # chamfer face distance along the diagonal (63.2-67.4; mesh 5.33-5.39)
 UDIAG = 5.60                 # upper chamfer wall 72.4-77.4 (mesh 5.55-5.75)
 TC = 2.85                    # turret (corner) centre offset
 PIER_H, PIER_W, PIER_D = 2.70, 0.75, 4.95
@@ -126,8 +134,9 @@ def sloped_roof():
 
 def face_panel(w, s=0.07, d_back=4.55, d_edge=4.68):
     """23: diamond-point parapet panel of a face bay (width w, centred on h = 0): circular segment in
-    plan (bulging by s), arched top in elevation, 13-point lattice (3/2/3/2/1 tiers, half points at
-    the fins) placed on the arc."""
+    plan (bulging by s), arched top in elevation, fish-scale lattice of low lozenges (4 tiers at 0.27
+    pitch, 3 / 2+2 halves / 3 / 2+2 halves, overlapping like scales) placed on the arc, with a small
+    dark hole at the top vertex of each scale (photo rb_top zoom). Returns [slab, lattice, holes]."""
     R = (w * w / 4 + s * s) / (2 * s)
     dfront = d_edge + s
     cd = dfront - R
@@ -143,46 +152,46 @@ def face_panel(w, s=0.07, d_back=4.55, d_edge=4.68):
     back = bd.Line((-hw * M, 73.5 * M), (-hw * M, 72.45 * M))
     pf = bd.Face(bd.Wire(prof.edges() + [arc, back]))
     prism = bd.Pos(0, 5.2 * M, 0) * bd.extrude(bd.Plane.XZ * pf, 0.8 * M)    # y 4.4..5.2
-    pyr = pyramid(0.41, 0.46, 0.08)
+    pyr = pyramid(0.41, 0.54, 0.035)
     pts = []
-    for j, z in enumerate((72.66, 72.89, 73.12, 73.35, 73.58)):
-        if j == 4:
-            xs = (0.0,)
-        elif j % 2 == 0:
+    for j, z in enumerate((72.62, 72.89, 73.16, 73.43)):
+        if j % 2 == 0:
             xs = (-0.41, 0.0, 0.41)
         else:
             xs = (-0.615, -0.205, 0.205, 0.615)
         pts += [(x, z) for x in xs]
-    lat = []
+    ra = (hw * hw + 0.17 ** 2) / (2 * 0.17)            # elevation arc radius (centre at 73.67 - ra)
+
+    def top_at(x):
+        return 73.5 if abs(x) >= hw else 73.67 - ra + math.sqrt(ra * ra - x * x)
+    lat, holes = [], []
+    hole = bd.Rot(-90, 0, 0) * bd.Cylinder(0.025 * M, 0.035 * M)       # axis along +Y
     for x, z in pts:
         th = x / R
         lat.append(bd.Pos(R * math.sin(th) * M, (cd + R * math.cos(th)) * M, z * M)
                    * bd.Rot(0, 0, -math.degrees(th)) * pyr)
+        zh = z + 0.27
+        if abs(x) < hw - 0.04 and zh < top_at(x) - 0.04:
+            holes.append(bd.Pos(R * math.sin(th) * M, (cd + R * math.cos(th) - 0.004) * M, zh * M)
+                         * bd.Rot(0, 0, -math.degrees(th)) * hole)
     lattice = bd.Compound(children=lat) & prism
-    return [slab & prism, lattice]
+    return [slab & prism, lattice, holes]
 
 
 ARCH_Z, ARCH_R = 74.88, 0.675      # turret arch springing and radius (apex 75.555, mesh)
 
 
-def bay_net(b0, b1, d=4.45, z0=73.5, z1=75.8, pitch=0.30, t=0.015):
-    """Pigeon netting of a face bay as a sparse see-through grid of thin bars."""
-    nx = max(1, int(round((b1 - b0) / pitch)))
-    out = [fb(b0 + (i + 0.5) * (b1 - b0) / nx - t / 2, b0 + (i + 0.5) * (b1 - b0) / nx + t / 2,
-              d, d + t, z0, z1) for i in range(nx)]
-    nz = int(round((z1 - z0) / pitch))
-    out += [fb(b0, b1, d, d + t, z0 + (k + 0.5) * (z1 - z0) / nz - t / 2,
-               z0 + (k + 0.5) * (z1 - z0) / nz + t / 2) for k in range(nz)]
-    return out
-
-
-def arch_net(d, z0=73.58, pitch=0.30, t=0.015):
-    """Netting in the turret arch (diagonal frame): grid clipped to the round-headed opening."""
+# face loggia bays: no netting modelled (photos rb_top / rb_crest read them as dark open voids)
+def arch_net(d, z0=73.58, pitch=0.10, t=0.006):
+    """Fine netting in the turret arch (diagonal frame): thin grid clipped to the round-headed
+    opening (photo gp_top: a light haze against the sky, cells under 0.1 m)."""
     r = ARCH_R
     out = []
-    for x in (-0.45, -0.15, 0.15, 0.45):
+    n = int(2 * r / pitch)
+    for i in range(n):
+        x = -r + (i + 0.5) * 2 * r / n
         out.append(fb(x - t / 2, x + t / 2, d, d + t, z0, ARCH_Z + math.sqrt(r * r - x * x)))
-    z = z0 + 0.15
+    z = z0 + pitch / 2
     while z < ARCH_Z + r - 0.05:
         hw = r if z <= ARCH_Z else math.sqrt(r * r - (z - ARCH_Z) ** 2)
         out.append(fb(-hw, hw, d, d + t, z - t / 2, z + t / 2))
@@ -193,20 +202,24 @@ def arch_net(d, z0=73.58, pitch=0.30, t=0.015):
 # ================================================================= CROWN
 def crown_parts():
     glazed, conc, glass, frames, iron = [], [], [], [], []
-    fc, fg, fw, fi = [], [], [], []      # face-frame concrete / glass / frames / iron (copied x4)
-    dc, dg, dw, di = [], [], [], []      # diagonal-frame concrete / glass / frames / iron
+    # flattened frieze balls (rb_top: ~0.37 wide x 0.28 high)
+    BALL = bd.scale(bd.Sphere(0.18 * M), by=(1, 1, 0.78))
+    TBALL = bd.scale(bd.Sphere(0.17 * M), by=(1, 1, 0.78))
+    fc, fg, fw, fi = [], [], [], []      # face-frame concrete / glass / frames / dark holes (copied x4)
+    dc, dg, dw, di = [], [], [], []      # diagonal-frame concrete / glass / frames / arch netting
     tcn, tg, tw = [], [], []             # (+,+) corner concrete / glass / frames in plan
 
     # 1-3 (flutes, cornice, pier scroll consoles) and the lower pendant console: built by v2_shaft.py
     # 4: pendant cross on each chamfer, upper part (photos Lille_3/4: stem continuing the window line,
     # arms ~0.85 m below the glazed brick; mesh allows ~0.05-0.1 relief). Its tail below 63.2 = shaft.
-    dc.append(fb(-0.35, 0.35, DIAG - 0.1, DIAG + 0.04, 63.2, 64.55))       # stem
+    dc.append(fb(-0.37, 0.37, DIAG - 0.1, DIAG + 0.10, 63.2, 64.55))       # stem (projecting, gp_corner;
+    #                                                                        mesh l=0 5.43-5.51)
     dc.append(fb(-0.95, 0.95, DIAG - 0.1, DIAG + 0.04, 63.2, 63.4))        # arms (upper part of the bar,
     #                                                                        photo Lille_3: bar 62.8-63.4)
 
     # ------------------------------------------------ 5-6: base band, octagonal plan
-    conc.append(ext(oc(4.49, 5.46), 63.2, 63.6))                            # lower fascia (mesh 4.47-4.51)
-    conc.append(ext(oc(4.48, 5.45), 63.6, 64.5))                            # plain band
+    conc.append(ext(oc(4.49, 5.39), 63.2, 63.6))                            # lower fascia (mesh 4.47-4.51)
+    conc.append(ext(oc(4.48, 5.38), 63.6, 64.5))                            # plain band (chamfer mesh 5.34-5.39)
 
     # ------------------------------------------------ 7-8: big piers (face/turret junction)
     for s in (-1, 1):
@@ -223,34 +236,79 @@ def crown_parts():
         fc.append(fb(s0, s1, 4.1, 4.75, 77.12, 77.24))                      # shoulder step
 
     # ------------------------------------------------ 9-14: glazed-brick zone 64.5-67.4
-    gz = ext(oc(4.40, 5.40), 64.5, 67.4)
-    cuts = []
+    # Photos rb_low (frontal, 166 px/m) and gros_plan: per face 3 tall single-light windows at
+    # h 0, +-1.72 plus 1 per chamfer. Each sits in a 0.63 wide rebate lined with dark brick (64.5-67.36);
+    # the cream frame is 0.40 wide, 64.55-67.22, 4 panes (small / tall / tall / small) split by
+    # double transoms (65.08-65.22, 66.44-66.60) and a single bar at 65.83; glass 0.26 behind the brick.
+    gz = ext(oc(4.40, 5.34), 64.5, 67.4)                                     # chamfer brick mesh 5.31-5.37
     WX = (0.0, -1.72, 1.72)
-    for x in WX:
-        cuts.append(fb(x - 0.19, x + 0.19, 4.10, 4.6, 64.55, 67.41))
-    cuts = rot4(cuts) + rot4(to_diag([fb(-0.19, 0.19, 4.95, 5.6, 64.55, 67.41)]))
+    RW, OW = 0.315, 0.20                      # half widths: dark rebate, window opening
+
+    def low_cuts(dsurf, depth=0.27):
+        return [fb(-RW, RW, dsurf - 0.04, dsurf + 0.3, 64.5, 67.36),
+                fb(-OW, OW, dsurf - depth, dsurf + 0.3, 64.55, 67.25)]
+
+    # chamfer window recess 0.40 deep (mesh l=0: 4.95-4.97 vs brick 5.33-5.37), faces 0.26-0.30
+    cuts = rot4([s_ for x in WX for s_ in shift(low_cuts(4.40), x)]) + rot4(to_diag(low_cuts(5.34, 0.45)))
     glazed.append(gz - cuts)
 
-    def low_window(dw0, dsurf):
-        """Sill, reveal head and lintel block (concrete), glass and white frames of a lower tall
-        window at x = 0. The recess runs up to the lintel band; a ~0.7 x 0.3 concrete block sits
-        in the 67.4-67.9 band right above it (photo p4_facewin). Jambs = glazed-brick reveals."""
-        c = [fb(-0.35, 0.35, dsurf + 0.05, dsurf + 0.11, 67.40, 67.70),
-             fb(-0.32, 0.32, dsurf - 0.3, dsurf + 0.06, 64.50, 64.55),
-             fb(-0.19, 0.19, dw0 - 0.02, dsurf, 67.38, 67.41)]
-        g = [fb(-0.19, 0.19, dw0, dw0 + 0.03, 64.55, 67.38)]
-        w = window_frame(0.38, 64.55, 67.38, dw0 + 0.03, transoms=(65.19, 65.83, 66.57))
-        return c, g, w
+    def low_window(dsurf, depth=0.26):
+        """Dark-brick rebate lining, sill, glass and cream frame of a lower tall window at h = 0
+        (face frame, brick surface at dsurf, glass depth behind it)."""
+        dg_ = dsurf - depth
+        lin = fb(-RW, RW, dg_ - 0.02, dsurf - 0.04, 64.5, 67.36) - fb(-OW, OW, dg_ - 0.1, dsurf, 64.55, 67.25)
+        c = [fb(-RW, RW, dg_ - 0.04, dsurf + 0.05, 64.47, 64.55)]                     # concrete sill
+        g = [fb(-OW, OW, dg_, dg_ + 0.02, 64.55, 67.25)]
+        z0, z1, t = 64.55, 67.22, 0.08
+        w = [fb(-OW, -OW + 0.065, dg_, dg_ + t, z0, z1), fb(OW - 0.065, OW, dg_, dg_ + t, z0, z1),
+             fb(-OW, OW, dg_, dg_ + t, z0, z0 + 0.07), fb(-OW, OW, dg_, dg_ + t, z1 - 0.07, z1),
+             fb(-OW, OW, dg_, dg_ + t, 65.08, 65.22), fb(-OW, OW, dg_, dg_ + t, 66.44, 66.60),
+             fb(-OW, OW, dg_, dg_ + t, 65.805, 65.855),
+             fb(-OW, OW, dg_, dg_ + 0.03, 67.22, 67.25)]                                 # head filler
+        cap = fb(-RW - 0.02, RW + 0.02, dsurf - 0.04, dsurf + 0.03, 67.30, 67.40)   # dark head cap (rb_crown)
+        return [lin, cap], c, g, w
 
-    c, g, w = low_window(4.10, 4.40)
+    dark, light = [], []
+    fdk = []
+    lin, c, g, w = low_window(4.40)
     for x in WX:
+        fdk += shift(lin, x)
         fc += shift(c, x)
         fg += shift(g, x)
         fw += shift(w, x)
-    c, g, w = low_window(4.95, 5.40)                                         # 13-14: chamfer window (deep reveal)
+    lin, c, g, w = low_window(5.34, 0.40)                                    # 13-14: chamfer window
+    ddk = list(lin)
     dc += c + [fb(-0.45, 0.45, DIAG - 0.2, DIAG + 0.12, 67.41, 67.6)]       # hood block
     dg += g
     dw += w
+
+    # 8: mottled glazed brick: running bond 0.235 x 0.075, ~60 % of the bricks a little lighter or
+    # darker (within ~+-15 %), 6 mm proud (photo rb_low: p10/p90 53-70 around 61, spread over most bricks)
+    def mottle(h0, h1, dsurf, skip, seed):
+        rnd = random.Random(seed)
+        lt, dk = [], []
+        k = 0
+        z = 64.53
+        while z + 0.065 < 67.38:
+            off = 0.1175 if k % 2 else 0.0
+            h = h0 + off - 0.235
+            while h < h1:
+                a, b_ = max(h + 0.008, h0), min(h + 0.227, h1)
+                ok = b_ - a > 0.08 and all(b_ < x - RW - 0.01 or a > x + RW + 0.01 for x in skip)
+                r = rnd.random()
+                if ok and r < 0.6:
+                    (lt if r < 0.3 else dk).append(fb(a, b_, dsurf - 0.01, dsurf + 0.006, z, z + 0.065))
+                h += 0.235
+            z += 0.075
+            k += 1
+        return lt, dk
+
+    lt, dk = mottle(-PI_IN, PI_IN, 4.40, WX, 7)
+    flt, fdk = lt, fdk + dk
+    lt, dk = mottle(-0.80, 0.80, 5.34, (0.0,), 11)
+    dlt, ddk = lt, ddk + dk
+    light += rot4(flt) + rot4(to_diag(dlt))
+    dark += rot4(fdk) + rot4(to_diag(ddk))
 
     # ------------------------------------------------ 15-19: lintel, ledge, fluted spandrel, sill
     conc.append(ext(oc(4.45, 5.45), 67.4, 67.9))                            # 16: lintel band
@@ -287,27 +345,30 @@ def crown_parts():
     for b0, b1 in BAYS:
         xc = (b0 + b1) / 2
         for dx in (-0.38, 0.0, 0.38):
-            fc.append(bd.Pos((xc + dx) * M, 4.57 * M, 71.85 * M) * bd.Sphere(0.18 * M))
+            fc.append(bd.Pos((xc + dx) * M, 4.57 * M, 71.85 * M) * BALL)
 
     # ------------------------------------------------ 30: loggia floor, 29: core with doors
     conc.append(ext(oc(4.60, 5.30), 72.40, 72.50))
-    core = B(0, 0, 72.5, 5.5, 5.5, 76.5 - 72.5) - rot4([fb(-0.4, 0.4, 2.5, 2.8, 72.5, 74.6)])
+    # core square up to the roof valley (76.0 at its corners), chamfered above like the spire plinth
+    core = B(0, 0, 72.5, 5.5, 5.5, 76.0 - 72.5) - rot4([fb(-0.4, 0.4, 2.5, 2.8, 72.5, 74.6)])
+    conc.append(ext(oc(2.75, 3.35), 75.99, 76.5))
     conc.append(core)
-    # 44: square plinth under the spire, narrowing slowly to 77.6 (mesh h=0: 2.8-2.9 at 77.2-77.4)
-    sq = [bd.Pos(0, 0, z * M) * bd.Rectangle(2 * a * M, 2 * a * M) for z, a in ((76.5, 2.88), (77.2, 2.80))]
-    conc.append(bd.loft(sq))
-    conc.append(bd.loft([sq[1], bd.Pos(0, 0, 77.6 * M) * bd.Rectangle(5.40 * M, 5.40 * M)]))
+    # 44: plinth under the spire, 76.5 -> SPIRE0 77.1, chamfered corners (corner diag 3.3, mesh
+    # 3.1-3.3 at 77.2-77.4) so it stays inside the spire's own chamfered skirt above 77.1
+    conc.append(bd.loft([bd.Pos(0, 0, 76.5 * M) * oc(2.88, 3.35), bd.Pos(0, 0, 77.1 * M) * oc(2.81, 3.30)]))
 
     # ------------------------------------------------ 23: diamond-point parapet panels (faces)
-    # convex in plan (front 4.68 at the fins, 4.75 mid-bay, points to ~4.83: mesh 4.78-4.84), arched
-    # top, 5 tiers of diamond points at 0.23 pitch continuing into the arch (photos rb / p4)
+    # convex in plan (front 4.74 at the fins, 4.82 mid-bay: mesh 4.78-4.84), overhanging the 4.78 cap
+    # band below (dark crescent shadow, rb_panels), arched top, 4 tiers of fish-scale lozenges
     panels = {}
     for b0, b1 in BAYS:
         xc, w = (b0 + b1) / 2, b1 - b0
         key = round(w, 3)
         if key not in panels:
-            panels[key] = face_panel(w)
-        fc += shift(panels[key], xc)
+            panels[key] = face_panel(w, s=0.08, d_edge=4.74)
+        slab, lattice, holes = panels[key]
+        fc += shift([slab, lattice], xc)
+        fi += shift(holes, xc)
 
     # ------------------------------------------------ 26-28: loggia entablature, roof slab, rafters
     for z0, z1, d in ((75.8, 75.95, 4.64), (75.95, 76.1, 4.68), (76.1, 76.3, 4.72), (76.3, 76.5, 4.76)):
@@ -325,7 +386,6 @@ def crown_parts():
         fc.append(sbeam(b0, b1, 3.5, 3.8, 0.35))
         for d in (4.05, 3.77, 3.49, 3.21, 2.93):
             fc.append(sbeam(b0, b1, d - 0.06, d + 0.06, 0.17))
-        fi += bay_net(b0, b1)                                               # see-through pigeon netting
 
     # ------------------------------------------------ 31-38: corner turrets (in plan, (+,+) corner)
     for z0, z1, r in ((67.4, 67.67, 1.6), (67.67, 67.93, 1.83), (67.93, 68.2, 2.05)):   # 31: soffit
@@ -348,14 +408,16 @@ def crown_parts():
     for a in (wa0 + 1, 45 - 9.5, 45 + 9.5, wa1 - 1):
         tw.append(bd.Pos(TC * M, TC * M, 69.65 * M) * bd.Rot(0, 0, a - 90) * B(0, 1.50, 0, 0.06, 0.04, 1.2))
     # 34-36 (mesh: turret slab peaks at diag 6.5-6.7 at 71.6-72.0, falls to 5.6 by 72.4)
-    tcn.append(sector(0, 2.12, 0, 90, 70.85, 71.3))                        # 34: hood slab (deeper lintel)
-    tcn.append(sector(0, 2.05, 0, 90, 71.3, 71.65))                        # 35: ball channel
-    for k in range(-3, 4):                                                 # 7 balls, pitch ~0.365
+    # (mesh radius about the turret centre: hood 1.93-2.05 at 71.1, slab 1.93-2.10 at 71.8; only the
+    # beak projects further on the diagonal)
+    tcn.append(sector(0, 2.02, 0, 90, 70.85, 71.3))                        # 34: hood slab (deeper lintel)
+    tcn.append(sector(0, 1.90, 0, 90, 71.3, 71.65))                        # 35: ball channel
+    for k in range(-3, 4):                                                 # 7 balls, pitch ~0.31
         a = math.radians(45 + 9.5 * k)
-        tcn.append(bd.Pos((TC + 2.2 * math.cos(a)) * M, (TC + 2.2 * math.sin(a)) * M, 71.47 * M) * bd.Sphere(0.17 * M))
-    tcn.append(sector(0, 2.55, 0, 90, 71.65, 72.0))                        # 36: balcony 2 slab
-    tcn.append(sector(0, 2.25, 0, 90, 72.0, 72.15))                        # weathered top steps
-    tcn.append(sector(0, 1.95, 0, 90, 72.15, 72.30))
+        tcn.append(bd.Pos((TC + 1.88 * math.cos(a)) * M, (TC + 1.88 * math.sin(a)) * M, 71.47 * M) * TBALL)
+    tcn.append(sector(0, 2.08, 0, 90, 71.65, 72.0))                        # 36: balcony 2 slab
+    tcn.append(sector(0, 2.00, 0, 90, 72.0, 72.15))                        # weathered top steps
+    tcn.append(sector(0, 1.85, 0, 90, 72.15, 72.30))
     tcn.append(sector(0, 1.60, 0, 90, 72.30, 72.45))
     # 38: curved diamond-point parapet in the arch, chord = arch width, in the arch plane
     # (mesh: front at diag 5.56-5.58 at 72.5, no further out than the wall)
@@ -364,10 +426,10 @@ def crown_parts():
     th = math.degrees(math.asin(0.675 / pr))
     tcn.append(sector(pr - 0.2, pr, 45 - th, 45 + th, 72.45, 73.5, pc, pc))
     tcn.append(sector(pr - 0.25, pr + 0.03, 45 - th, 45 + th, 73.5, 73.58, pc, pc))
-    # 5 tiers of smaller points (0.34 x 0.40), 4 / 3 alternately along the arc (photo p4_loggia)
-    tpyr = pyramid(0.34, 0.40, 0.07)
+    # 4 tiers of low fish-scale lozenges (0.34 x 0.46), 4 / 3 alternately along the arc (photo p4_loggia)
+    tpyr = pyramid(0.34, 0.46, 0.03)
     tl = []
-    for j, z in enumerate((72.60, 72.82, 73.04, 73.26, 73.48)):
+    for j, z in enumerate((72.62, 72.89, 73.16, 73.43)):
         for s_ in ((-0.51, -0.17, 0.17, 0.51) if j % 2 == 0 else (-0.34, 0.0, 0.34)):
             tl.append(bd.Pos((pc + pr * math.cos(math.radians(45) - s_ / pr)) * M,
                              (pc + pr * math.sin(math.radians(45) - s_ / pr)) * M, z * M)
@@ -375,16 +437,19 @@ def crown_parts():
     tcn.append(bd.Compound(children=tl) & sector(pr - 0.3, pr + 0.2, 45 - th, 45 + th, 72.45, 73.5, pc, pc))
     # 37: diagonal beak console at the balcony 2 slab: thick root, flat top flush with the slab top,
     # underside rising to a thin tip ~0.8 beyond the slab (photos gros plan / p4; mesh W corner 6.76)
-    r0 = bd.Plane(origin=(0, 6.0 * M, 71.775 * M), x_dir=(1, 0, 0), z_dir=(0, 1, 0)) * bd.Rectangle(0.55 * M, 0.45 * M)
-    r1 = bd.Plane(origin=(0, 7.35 * M, 71.95 * M), x_dir=(1, 0, 0), z_dir=(0, 1, 0)) * bd.Rectangle(0.08 * M, 0.10 * M)
+    # (mesh max diag 6.48-6.76 at 71.8; photo p4 tip ~6.85)
+    r0 = bd.Plane(origin=(0, 6.0 * M, 71.80 * M), x_dir=(1, 0, 0), z_dir=(0, 1, 0)) * bd.Rectangle(0.45 * M, 0.40 * M)
+    r1 = bd.Plane(origin=(0, 6.85 * M, 71.90 * M), x_dir=(1, 0, 0), z_dir=(0, 1, 0)) * bd.Rectangle(0.08 * M, 0.10 * M)
     dc.append(bd.loft([r0, r1]))
     # 39-41: flat turret upper wall (mesh diag 5.6) with the arched opening (springing 74.88, apex
-    # 75.555 per mesh) and see-through netting; no bars across the arch (photos)
+    # 75.555 per mesh), a concrete cross bar 74.10-74.40 just inside the arch plane (rb_top, rb_crest,
+    # gp_top) and fine see-through netting above and below it
     wall = fb(-1.30, 1.30, UDIAG - 0.3, UDIAG, 72.45, 76.5)               # flush to the coping (no band)
     arch = fb(-ARCH_R, ARCH_R, UDIAG - 0.5, UDIAG + 0.2, 72.45, ARCH_Z) + \
         bd.Pos(0, (UDIAG - 0.15) * M, ARCH_Z * M) * bd.Rot(90, 0, 0) * bd.Cylinder(ARCH_R * M, 0.7 * M)
     dc.append(wall - arch)
-    di += arch_net(UDIAG - 0.27)
+    dc.append(fb(-ARCH_R, ARCH_R, UDIAG - 0.30, UDIAG - 0.05, 74.10, 74.40))
+    di += arch_net(UDIAG - 0.34)
     # 9: diagonal corner rafter behind the arch, core corner -> turret wall, under the sloped roof
     # (valley on the diagonal: roof height at diag t is roof_top(t / sqrt 2))
     dc.append(sbeam(-0.20, 0.20, 3.95, UDIAG - 0.29, 0.35, top=lambda t: roof_top(t / SQ2)))
@@ -400,15 +465,18 @@ def crown_parts():
     conc += rot4(fc) + rot4(to_diag(dc)) + rot4(tcn)
     glass += rot4(fg) + rot4(to_diag(dg)) + rot4(tg)
     frames += rot4(fw) + rot4(to_diag(dw)) + rot4(tw)
-    iron += rot4(to_diag(di)) + rot4(fi)
-    return glazed, conc, glass, frames, iron
+    net = rot4(to_diag(di))
+    holes = rot4(fi)
+    return glazed, conc, glass, frames, net, holes, light, dark
 
 
 def parts():
     """Labelled groups of this zone: [(label, color, shapes), ...]."""
-    gz, c, g, w, i = crown_parts()
-    return [('crown_glazed_brick', GLAZED, gz), ('crown_concrete', CONCRETE, c), ('crown_windows', GLASS, g),
-            ('crown_window_frames', CLOCK, w), ('crown_netting', IRON, i)]
+    gz, c, g, w, net, holes, lt, dk = crown_parts()
+    return [('crown_glazed_brick', CROWN_GLAZED, gz), ('crown_glazed_brick_light', GLAZED_LIGHT, lt),
+            ('crown_glazed_brick_dark', GLAZED_DARK, dk), ('crown_concrete', CONCRETE, c),
+            ('crown_windows', CROWN_GLASS, g), ('crown_window_frames', WINDOW_FRAME, w),
+            ('crown_netting', NET_GREY, net), ('crown_panel_holes', IRON, holes)]
 
 
 @model

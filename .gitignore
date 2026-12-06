@@ -4,3 +4,4 @@ __pycache__/
 .DS_Store
 # raw 560 MB LiDAR tile (re-downloadable, see data/scripts); the 40 m crop is kept
 data/lidar/tuile_*.laz
+STEP/beffroi_v2.step
