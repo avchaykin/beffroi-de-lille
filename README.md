@@ -54,3 +54,33 @@ Hôtel de Ville is not modelled.
   zrk9dc5stn41, wfms6x8091p4, plxkhd3r7vn1) and lantern/cage sheet n8t6z5sdk7pj.
 - Photos: each base facade straight-on; corner pier clusters close-up; crown loggia and turrets;
   spire ribs and the 89 m balcony; the giants.
+
+## 3D print kit (Bambu Lab P2S, PLA)
+`src/beffroi_print.py` turns v2 into three printable pieces; files in `print/` (STL and 3MF, millimetres,
+each piece standing on its cut face at z = 0).
+
+| Piece | Model heights | Print size (mm) | Joint at top |
+|---|---|---|---|
+| `beffroi_print_1_base` | 0 – 27.57 m | 72 × 70 × 137.5 (incl. 8 mm tenon) | tenon 14 × 14 × 8 |
+| `beffroi_print_2_shaft` | 27.57 – 63.20 m | 56 × 56 × 175.4 (incl. tenon) | tenon 12 × 12 × 8 |
+| `beffroi_print_3_top` | 63.20 – 103.4 m | 47 × 47 × 188.9 | — |
+
+- Scale 1:212.9: the base footprint (outer cornices, 14.9 m) is 70 × 70 mm; assembled height 486 mm.
+  The giants stick out 2 mm at the W corner.
+- Joints sit on lines the building already has, so they read as existing edges: the top of the
+  level-I foot balconies where the shaft leaves the terrace (an inside corner), and the band between
+  the fluted shaft frieze and the crown corbel.
+- Each lower piece has a keyed square tenon (one chamfered corner: one orientation only); the piece above
+  has a socket with 0.15 mm clearance per side (checked: the tenon grown by 0.12 mm still fits, by 0.18 mm
+  it does not), a 0.5 mm flare at the mouth against elephant's foot, and a 45° pyramid roof so it prints
+  without support. The fit is a snug slip fit; add a drop of PLA glue / CA for a permanent model.
+- Printability: straight ironwork is thickened to 0.8 mm (railings print as solid fences); the beacon
+  cage, crown ornament and mast are a solid lantern, onion and a 1.6 → 1.0 mm cone; antennas, guy wires,
+  downpipes and the loggia netting are left out; the open clock dials get a solid backing disc; one
+  0.16 mm-detached giants fragment is dropped. A connectivity check finds every piece one connected body.
+- `tools/print_check.py print/*.stl` slices every 0.2 mm and lists islands that start in mid-air.
+
+Suggested slicer settings (Bambu Studio, P2S, 0.4 mm nozzle, PLA): 0.12 mm layers (detail; 0.16 mm is
+fine), 3 walls, 15 % gyroid infill, supports **on, tree (auto), threshold 30°**, "on build plate only" off
+(the clock rings, spire-base fins and the giants have a few small mid-air starts), brim 5 mm for the
+shaft and top pieces (tall and slim). Print each piece standing as exported; the three fit on one plate.
