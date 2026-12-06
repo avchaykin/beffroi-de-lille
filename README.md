@@ -99,6 +99,10 @@ Parts are listed black, grey, brick: keep **Clip multi-part objects** on (defaul
 the earlier one wins and frames, ironwork and glass stay visible on the brick. Open it in Bambu Studio,
 set filament 1/2/3 to your brick red, grey and black PLA (AMS), and slice; the settings above apply
 (prime tower on; colour changes happen on most layers, so expect a sizeable purge).
+Pieces stand in three corners (base front-left, shaft back-right, crown + spire front-right; back-left is free for
+the prime tower): in a row 12 mm apart their tree supports collided. Bambu Studio 2.09 CLI (P2S 0.4, 0.12 mm, tree
+supports, 3x3 flush matrix) slices it completely: 1573 layers, about 4 d 7 h and 1144 g of PLA including purge
+(brick 496 g, grey 479 g, black 168 g). The low-colour-change kit below needs about 43 h and 418 g.
 
 ### Low-colour-change kit (one colour per plate)
 `print/beffroi_kit.3mf` (made by `cad run tools/make_kit_3mf.py`, geometry in `src/beffroi_kit.py`): every part is a

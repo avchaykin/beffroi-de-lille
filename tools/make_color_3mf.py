@@ -11,7 +11,8 @@ to 0.8 mm back into the wall so the windows print black.
 No "Application: BambuStudio" tag and no project_settings.config: Bambu Studio then opens it as a model
 (parts, names, filament slots and plate layout from model_settings.config) with your own printer and
 filament presets; tagged as a Bambu project without settings, its CLI crashes after loading.
-Checked with BambuStudio 02.09.02.62 CLI: loads, re-exports, keeps the 3 objects x 3 parts and slots.
+Checked with BambuStudio 02.09.02.62 CLI (P2S profile, tree supports, a 3x3 flush matrix): loads, keeps the
+3 objects x 3 parts and slots, and slices.
 
 Run: cad run tools/make_color_3mf.py   ->  print/beffroi_print_3color.3mf
 """
@@ -122,13 +123,16 @@ def main():
         pieces.append((NAMES[i], meshes, (min(xs), max(xs), min(ys), max(ys))))
         print(f'{NAMES[i]}: ' + ', '.join(f'{c} {len(m[1])} tris' for c, m in meshes.items()))
 
-    # plate layout: left to right, centred on the bed
-    widths = [b[1] - b[0] for _, _, b in pieces]
-    x = (BED - (sum(widths) + GAP * (len(pieces) - 1))) / 2
+    # plate layout: base front-left, shaft back-right, crown + spire front-right, back-left left free for the
+    # prime tower. In a row 12 mm apart the organic tree supports of neighbouring pieces collided
+    # (Bambu G-code conflict check); in the corners the pieces are > 100 mm apart.
+    M_ = 15.0
     place = []
-    for (_, _, b), w in zip(pieces, widths):
-        place.append((x - b[0], BED / 2 - (b[2] + b[3]) / 2))
-        x += w + GAP
+    for (_, _, b), (cx, cy) in zip(pieces, ((0, 0), (1, 1), (1, 0))):
+        w, h = b[1] - b[0], b[3] - b[2]
+        x = M_ if cx == 0 else BED - M_ - w
+        y = M_ if cy == 0 else BED - M_ - h
+        place.append((x - b[0], y - b[2]))
 
     sub, top, cfg, items, rels = [], [], [], [], []
     oid = 1
@@ -167,6 +171,8 @@ def main():
              + f' <build p:UUID="{uuid.uuid4()}">\n' + ''.join(items) + ' </build>\n</model>\n')
     plate = ('  <plate>\n    <metadata key="plater_id" value="1"/>\n    <metadata key="plater_name" value=""/>\n'
              '    <metadata key="locked" value="false"/>\n'
+             '    <metadata key="filament_map_mode" value="Manual"/>\n'
+             '    <metadata key="filament_maps" value="1 1 1"/>\n'
              + ''.join(f'    <model_instance>\n      <metadata key="object_id" value="{100 + k}"/>\n'
                        '      <metadata key="instance_id" value="0"/>\n    </model_instance>\n'
                        for k in range(len(pieces)))
