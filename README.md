@@ -84,3 +84,18 @@ Suggested slicer settings (Bambu Studio, P2S, 0.4 mm nozzle, PLA): 0.12 mm layer
 fine), 3 walls, 15 % gyroid infill, supports **on, tree (auto), threshold 30°**, "on build plate only" off
 (the clock rings, spire-base fins and the giants have a few small mid-air starts), brim 5 mm for the
 shaft and top pieces (tall and slim). Print each piece standing as exported; the three fit on one plate.
+
+### Three-colour kit in one file
+`print/beffroi_print_3color.3mf` (made by `cad run tools/make_color_3mf.py`) holds all three pieces on one
+P2S plate, each piece split into three filament parts:
+
+| Slot | Colour | Gets |
+|---|---|---|
+| 1 | brick (red-brown) | brick panels of base, shaft and spire, spire equipment |
+| 2 | grey | concrete frame, stone, window joinery, clock dials, glass blocks, giants, tenons |
+| 3 | black | ironwork and railings, window glass (thickened to 0.8 mm into the wall), the dark glazed brick of crown and spire, lantern and mast |
+
+Parts are listed black, grey, brick: keep **Clip multi-part objects** on (default), so where parts overlap
+the earlier one wins and frames, ironwork and glass stay visible on the brick. Open it in Bambu Studio,
+set filament 1/2/3 to your brick red, grey and black PLA (AMS), and slice; the settings above apply
+(prime tower on; colour changes happen on most layers, so expect a sizeable purge).
