@@ -72,12 +72,22 @@ def thicken_glass(s):
 
 
 def mesh_of(shapes):
+    """Tessellate and WELD each solid: build123d repeats vertices on every face, which leaves each face an
+    open patch; slicers chain section loops through shared vertices, so unwelded meshes give empty layers."""
     verts, tris = [], []
     for s in shapes:
         v, t = s.tessellate(TOL, 0.3)
-        off = len(verts)
-        verts += [(p.X, p.Y, p.Z) for p in v]
-        tris += [(a + off, b + off, c + off) for a, b, c in t]
+        index, local = {}, []
+        for p in v:
+            k = (round(p.X, 4), round(p.Y, 4), round(p.Z, 4))
+            if k not in index:
+                index[k] = len(verts)
+                verts.append(k)
+            local.append(index[k])
+        for a, b, c in t:
+            a, b, c = local[a], local[b], local[c]
+            if a != b and b != c and a != c:
+                tris.append((a, b, c))
     return verts, tris
 
 

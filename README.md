@@ -99,3 +99,34 @@ Parts are listed black, grey, brick: keep **Clip multi-part objects** on (defaul
 the earlier one wins and frames, ironwork and glass stay visible on the brick. Open it in Bambu Studio,
 set filament 1/2/3 to your brick red, grey and black PLA (AMS), and slice; the settings above apply
 (prime tower on; colour changes happen on most layers, so expect a sizeable purge).
+
+### Low-colour-change kit (one colour per plate)
+`print/beffroi_kit.3mf` (made by `cad run tools/make_kit_3mf.py`, geometry in `src/beffroi_kit.py`): every part is a
+single colour, so no plate needs a filament change and there is no purge tower.
+
+| Plate | Filament | Parts |
+|---|---|---|
+| 1 grey structure | 2 grey | G1 base 0–27.57 m · G2 shaft + crown corbel + glazed-band frame 27.57–67.40 m · G4 crown + spire 67.40–96.10 m |
+| 2 black | 3 black | crown inlay (glazed band 64.5–67.4 m with its windows) · lantern + mast · window-glass inserts per facade |
+| 3 brick | 1 brick | brick-panel inserts per facade (base, shaft, spire) |
+
+- **Grey structure**: railings and every other black detail too small to be its own part are grey. Inserts sit in
+  pockets cut into the structure (brick 1.2 mm deep, glass 0.8 mm), flush with the original surface.
+- **Crown inlay**: the stone crown is split at 67.40 m (the underside of the lintel band). The black glazed band is a ring
+  that drops over G2's grey centre post into the stone frame (0.15 mm clearance round the chamfer piers, 0.3 mm round the
+  post); then G4 goes on — the 12 mm tenon on top of the post keys it.
+- **Lantern + mast**: black, on a 3 mm peg on top of G4 (socket with 0.15 mm clearance and a cone roof).
+- **Inserts** (96 brick, 48 glass): found automatically on every outward brick face / glass pane = the part not covered by
+  anything in front; slivers under 1.6 mm, pieces under 5–6 mm² and pockets without solid material behind stay grey (so
+  the shaft's 1.4 × 2.9 mm windows stay grey). Window bars and frames thinner than 0.45 mm (unprintable) in front of an
+  insert are removed. Press fit, 0.08 mm clearance per side; a dot of glue makes it permanent.
+- Fit check (exact geometry): no insert touches the grey structure or another insert, every insert lies inside its
+  pocket, and the inlay and the lantern do not touch G2 / G4.
+- **Inserts print face down** (the visible face gets the plate finish) and are **laid out per facade as they sit on the
+  building, mirrored** (you see their backs) — each object is named e.g. `brick shaft SW`, so the plate is its own map.
+- Checked by slicing all three plates in Bambu Studio 2.09 (CLI, P2S 0.4, 0.12 mm, tree supports, 3 walls): no empty layers,
+  no G-code conflicts. Estimates: grey 40 h 18 min / 389 g, black 1 h 32 min / 13 g, brick 1 h 16 min / 16 g
+  (0.16–0.20 mm layers cut the grey plate a lot). In that CLI, plates whose objects use only filament 2 or 3 export only
+  their first layer (a filament-grouping quirk of the command line); with filament 1 they slice completely, and the GUI
+  slices per plate normally — check the layer count in the preview.
+- Open the file with the **P2S selected**: objects are placed on Bambu's plate grid for a 256 mm bed.
