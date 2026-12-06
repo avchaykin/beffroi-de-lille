@@ -5,3 +5,10 @@ __pycache__/
 # raw 560 MB LiDAR tile (re-downloadable, see data/scripts); the 40 m crop is kept
 data/lidar/tuile_*.laz
 STEP/beffroi_v2.step
+# third-party source data, kept locally only (re-fetch with data/scripts; links in research/sources.md)
+data/archives/
+data/photos/
+data/mel/
+data/lidar/beffroi_crop.laz
+data/lidar/beffroi_crop.ply
+data/lidar/mel2020_bbox_index.gpkg

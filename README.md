@@ -1,5 +1,45 @@
-# Beffroi de l'Hôtel de Ville de Lille — 3D model
+# Beffroi de Lille — parametric 3D model and 3D-print kits
 
+![v1, v2 and the low-colour-change print kit](renders/readme_hero.png)
+
+*Left to right: v1 (massing + main details), v2 (every detail from the 1928 drawing and photos), the printable kit.*
+
+A parametric [build123d](https://github.com/gumyr/build123d) model of the 104 m belfry of Lille's Hôtel de Ville
+(Émile Dubuisson, 1924–1932), fitted to the 2020 MEL photogrammetric mesh and LiDAR (90 % of the profile within
+0.27 m) and detailed from the 1928 archive drawing. It comes with an engineering blueprint, a web viewer, and
+print-ready kits for a Bambu Lab P2S in PLA (1:213, 70 × 70 mm base, 486 mm tall).
+
+| | | |
+|---|---|---|
+| ![v2 base](renders/beffroi_v2_base.png) | ![v2 crown](renders/beffroi_v2_crown.png) | ![blueprint](PDF/beffroi_blueprint.png) |
+| v2 base: portal, great window, giants Lydéric and Phinaert | v2 crown, spire and lantern | Blueprint, 1:200 on A1 (`PDF/beffroi_blueprint.pdf`) |
+| ![three-colour print pieces](renders/print_3color.png) | ![kit plates](renders/kit_plates.png) | ![kit base with inserts](renders/kit_base.png) |
+| Three-piece, three-colour print (`print/beffroi_print_3color.3mf`) | Low-colour-change kit: grey, black and brick plates | Kit base with brick and glass snap-in inserts |
+
+## What's here
+
+| Path | Contents |
+|---|---|
+| `src/` | the model: `beffroi.py` (v1), `beffroi_v2.py` + `v2_*.py` zones (v2), `beffroi_print.py` and `beffroi_kit.py` (print kits), `beffroi_drawing.py` (blueprint) |
+| `STEP/`, `STL/`, `GLB/` | exports of v1 and v2 (the v2 STEP is 190 MB and not in git; regenerate it) |
+| `print/` | print files: three STL pieces, the three-colour 3MF, the low-colour-change kit 3MF |
+| `PDF/` | blueprint |
+| `web/index.html` | three.js viewer with v1/v2 switch and zoomable blueprint; open it via any static server (`python3 -m http.server -d web`) |
+| `research/` | sources, archive references, per-zone surveys of the drawing and photos |
+| `analysis/`, `tools/` | fit checks against the survey mesh, plan measurement, 3MF writers, print checks |
+| `data/` | the 1928 plan scan, IGN/OSM footprints, LiDAR profile; `data/scripts/` re-fetches the survey mesh and LiDAR |
+
+Build with the [`cad`](https://pypi.org/project/cad/) CLI (text-to-cad, build123d): `cad run src/beffroi_v2.py`,
+then `cad model export <id> GLB/beffroi_v2.glb`; print files with `cad run tools/make_kit_3mf.py`.
+
+### Data and licences
+The 1928 drawing (Dubuisson, *Beffroi. Plans de coupe et des niveaux*, Archives municipales de Lille 1M/1/178/034) is
+published under the Etalab open licence; IGN BD TOPO under Etalab; OpenStreetMap data © OpenStreetMap contributors, ODbL.
+The MEL 2020 photogrammetric mesh, the LiDAR point-cloud crop, the Wikimedia Commons photos and the archive viewer pages
+were used for the work but are not redistributed here: `research/sources.md` links every one, and `data/scripts/`
+downloads the survey data again.
+
+## Model versions
 Two versions:
 - **v1** — `src/beffroi.py` (git tag `v1`): massing fitted to the survey plus the main details.
 - **v2 (detailed)** — `src/beffroi_v2.py` assembles zone modules `src/v2_base.py`, `v2_shaft.py`,
@@ -18,9 +58,8 @@ Parametric build123d model (`src/beffroi.py`, run with `cad run src/beffroi.py`)
 Exports: `STEP/beffroi.step`, `GLB/beffroi.glb`, `STL/beffroi.stl`; renders in `renders/`.
 Blueprint (front, side, top; 1:200 on A1, black ink): `PDF/beffroi_blueprint.pdf` (+ `.png`),
 built by `cad run src/beffroi_drawing.py`.
-Preview page: `web/index.html` (three.js viewer + zoomable blueprint), published as a private
-claude.ai artifact: https://claude.ai/artifact/PxRq78zB7Fqj6WiSKV5ee6
-(`web/beffroi_model.js` / `web/beffroi_v2_model.js` are the GLBs as base64, because artifacts don't serve .glb files;
+Preview page: `web/index.html` (three.js viewer + zoomable blueprint;
+`web/beffroi_model.js` / `web/beffroi_v2_model.js` are the GLBs as base64, so the page needs no .glb serving;
 the v2 web GLB is slimmed with `tools/slim_glb.py`, which drops normals and welds vertices). The page switches v1/v2.
 
 ## Frame
@@ -35,7 +74,7 @@ the v2 web GLB is slimmed with `tools/slim_glb.py`, which drops normals and weld
 | MEL 2020 LiDAR (`data/lidar/`) | total height (103.4 m), ground level, orientation |
 | Dubuisson 1928, *Beffroi. Plans de coupe et des niveaux*, Archives municipales de Lille 1M/1/178/034 (Etalab licence) | floor levels (above ground: I 27.47, II 36.47, III 45.47, IV 54.47, VI 63.47, VII 68.27, VIII 72.47, IX 76.62, XI 86.92, XIII 93.32, XIV 95.92), plan composition (crown 10.35 m with round corner turrets around 5.40 m core, spire octagon 5.40 m), base elevation |
 | Full-resolution scan of the same sheet (`data/plans/`, 1:100, ~77 px/m), measured with `analysis/plan_grid.py` | base facade (portal, rosette band 9.0-10.2 m, great window 10.2-13.4 m, octagon plaque, chequer band 17.2-18.2 m, balcony 19.8-21 m), shaft bays and windows, clock (centre 33.2 m, R 2.05 m), pier collars, crown pilasters/windows, giants on fluted columns at the W corner; main facade faces SW (-X) |
-| Wikimedia Commons photos (`data/photos/`) | facade composition of the built tower (differs from 1928 drawing at the spire) |
+| Wikimedia Commons photos (linked in `research/sources.md`) | facade composition of the built tower (differs from 1928 drawing at the spire) |
 | `research/sources.md` | full bibliography, archive cotes, conflicting figures |
 
 ## Accuracy
