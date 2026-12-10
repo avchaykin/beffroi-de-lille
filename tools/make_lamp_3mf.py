@@ -1,6 +1,6 @@
 """Write the hollow light-up print (src/beffroi_lamp.py) as ONE Bambu Studio 3MF with one plate per colour:
 grey structure (filament 2: lower and upper piece), brick panels (filament 1), windows (filament 3: translucent /
-natural PLA). Objects on plate i sit in Bambu's plate grid (stride 1.2 x bed). Same writer as make_kit_3mf.py:
+natural PLA), lighthouse cover (filament 4: clear PLA or PETG). Objects on plate i sit in Bambu's plate grid (stride 1.2 x bed). Same writer as make_kit_3mf.py:
 welded meshes, no project settings embedded, so it opens with your own P2S and filament presets.
 Run: cad run tools/make_lamp_3mf.py  ->  print/beffroi_lamp.3mf
 """
@@ -17,7 +17,7 @@ sys.path.insert(0, str(ROOT / 'src'))
 import beffroi_lamp as K  # noqa: E402
 
 OUT = ROOT / 'print' / 'beffroi_lamp.3mf'
-SLOT = {K.BRICKC: 1, K.GREY: 2, K.GLOW: 3}
+SLOT = {K.BRICKC: 1, K.GREY: 2, K.GLOW: 3, K.CLEAR: 4}
 TOL = 0.02
 STRIDE = K.BED * 1.2
 
@@ -95,7 +95,7 @@ def main():
         plate_cfg.append(f'  <plate>\n    <metadata key="plater_id" value="{pi + 1}"/>\n'
                          f'    <metadata key="plater_name" value="{pname}"/>\n    <metadata key="locked" value="false"/>\n'
                          '    <metadata key="filament_map_mode" value="Manual"/>\n'
-                         '    <metadata key="filament_maps" value="1 1 1"/>\n'
+                         '    <metadata key="filament_maps" value="1 1 1 1"/>\n'
                          + ''.join(f'    <model_instance>\n      <metadata key="object_id" value="{t}"/>\n'
                                    '      <metadata key="instance_id" value="0"/>\n    </model_instance>\n' for t in inst)
                          + '  </plate>\n')

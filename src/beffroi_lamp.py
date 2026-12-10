@@ -11,8 +11,13 @@
   hollow        2.0 mm walls behind the panels; open at the bottom (LED / tea light / USB light from
                 below; cable notch under the E corner); inside, every narrowing is a 45-degree taper so it
                 prints without support; a 4 mm bore lights the lantern room at 93-95 m.
-Simplified for print: iron railings are solid 0.8 mm grey fences, beacon cage rods 0.9 mm, mast 1.6 -> 1.0 mm,
-windows narrower than 1.2 mm widened to 1.2 mm (base slits, spire slits), the chequered glazed tiles of the
+  lighthouse    the grey spire ends at the gallery top (96.6 m) with a socket for a 5 mm LED (rim 5.8 mm seated
+                3 mm down, a 5.2 mm hole on into the lantern room, wires down the bore and the hollow to the base);
+                the beacon cage, cap and mast above are one clear cover whose spigot plugs into the socket and
+                holds the LED rim.
+Simplified for print: no door balconies under the clocks, no 0.2 m wide base slits at 16-17 m, the shaft's small
+window + window pairs are one long window each; iron railings are solid 0.8 mm grey fences, cover cage rods 0.9 mm, mast 1.6 -> 1.0 mm,
+windows narrower than 1.2 mm widened to 1.2 mm (spire slits), the chequered glazed tiles of the
 base band are grey, the clock dials are solid grey discs.
 """
 import math
@@ -41,7 +46,11 @@ MINW = mm(1.2)                                   # narrowest window plug
 SPLIT = 61.9                                     # m
 RING_H, RING_T, RING_FIT = mm(6.0), mm(1.6), mm(0.15)
 BED, MARGIN, GAP = 256.0, 10.0, 3.0
-GREY, BRICKC, GLOW = '#8A8B87', '#8C3B27', '#F1E3B0'
+GREY, BRICKC, GLOW, CLEAR = '#8A8B87', '#8C3B27', '#F1E3B0', '#CFE6EE'
+TOP_Z = 96.6                                     # m, grey spire top: the lighthouse socket
+LED_RIM_D, LED_RIM_H, LED_HOLE = 5.8, 1.0, 5.2   # printed mm: 5 mm LED rim, rim height, hole below it
+SEAT_D, SEAT_DEPTH, SEAT_FIT = 7.6, 3.0, 0.1     # printed mm: socket for the cover spigot, depth, fit per side
+COVER_IN = 5.4                                   # printed mm: inside of the cover (LED dome 5.0, rim 5.8 held)
 STATS = {}
 BACK = 0.5 * M                                   # how far a relief is pushed back into the wall
 
@@ -205,27 +214,87 @@ def spire_grey():
     out.append(ext(oct_reg(1.62), 93.3, 95.6) - rot8([B(0, 1.62, 93.7, 0.75, 0.4, 1.5)]))
     out.append(ext(oct_reg(1.9), 95.6, 96.2))
     out.append(ext(oct_reg(1.4), 96.2, 96.6))
-    # beacon cage: plate, beacon, 8 rods 0.9 mm, two rings, cap, mast cone 1.6 -> 1.0 mm
-    out.append(ext(oct_reg(1.0), 96.6, 96.7))
-    out.append(CYL(0, 0, 96.7, 0.5, 1.7))
+    return out
+
+
+def lighthouse_socket():
+    """Cut from the grey top: the spigot seat (SEAT_D x SEAT_DEPTH) and the LED hole on into the lantern room."""
+    zt = TOP_Z * M
+    seat = bd.Pos(0, 0, zt - mm(SEAT_DEPTH)) * bd.Cylinder(mm(SEAT_D) / 2, mm(SEAT_DEPTH) + 0.2 * M,
+                                                          align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN))
+    hole = bd.Pos(0, 0, 94.9 * M) * bd.Cylinder(mm(LED_HOLE) / 2, zt - 94.9 * M,
+                                                align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN))
+    return fuse([seat, hole])
+
+
+def lighthouse_cover():
+    """Clear cover: v1's beacon cage, cap and mast as one piece, hollow for the LED dome; a spigot below the
+    flange fits the seat and stops on the LED rim."""
+    zt, zf = TOP_Z * M, (TOP_Z + 0.3) * M
+    sp_len = mm(SEAT_DEPTH - LED_RIM_H - 0.1)
+    out = [bd.Pos(0, 0, zt - sp_len) * bd.Cylinder(mm(SEAT_D / 2 - SEAT_FIT), sp_len + 1,
+                                                    align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN)),
+           ext(oct_reg(1.15), TOP_Z, TOP_Z + 0.3),
+           CYL(0, 0, TOP_Z + 0.3, 0.98, 99.5 - TOP_Z - 0.3),
+           bd.Pos(0, 0, 99.5 * M) * bd.Cone(0.98 * M, 0.30 * M, 0.95 * M,
+                                           align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN))]
     for k in range(8):
         a = math.radians(22.5 + 45 * k)
         ca, sa = math.cos(a), math.sin(a)
-        p0, p1, p2 = (0.93 * ca, 0.93 * sa, 96.65), (0.98 * ca, 0.98 * sa, 99.5), (0.28 * ca, 0.28 * sa, 100.45)
+        p0, p1, p2 = (0.98 * ca, 0.98 * sa, TOP_Z + 0.25), (0.98 * ca, 0.98 * sa, 99.5), (0.28 * ca, 0.28 * sa, 100.45)
         out += [rod(p0, p1, 0.12), rod(p1, p2, 0.12)]
         out.append(bd.Pos(*(v * M for v in p1)) * bd.Sphere(0.12 * M))
     out.append(bd.Pos(0, 0, 99.5 * M) * bd.Torus(0.98 * M, 0.11 * M))
-    out.append(bd.Pos(0, 0, 97.8 * M) * bd.Torus(0.94 * M, 0.11 * M))
+    out.append(bd.Pos(0, 0, 97.8 * M) * bd.Torus(0.98 * M, 0.11 * M))
     out.append(CYL(0, 0, 100.38, 0.36, 0.15))
     out.append(bd.Pos(0, 0, 100.52 * M) * bd.Cone(0.21 * M, 0.13 * M, (V.ROD_TOP - 100.52) * M,
                                                align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN)))
-    return out
+    inner = bd.Pos(0, 0, zt - sp_len - 1) * bd.Cylinder(mm(COVER_IN) / 2, 99.3 * M - (zt - sp_len - 1),
+                                                         align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN))
+    return fuse(out) - inner
+
+
+def _zr(s, z0, z1, tol=0.01):
+    bb = s.bounding_box()
+    return abs(bb.min.Z / M - z0) < tol and abs(bb.max.Z / M - z1) < tol
+
+
+def _rez(s, z0, z1):
+    """Axis-aligned box s with its z range replaced (metres)."""
+    bb = s.bounding_box()
+    return box(bb.min.X, bb.max.X, bb.min.Y, bb.max.Y, z0 * M, z1 * M)
+
+
+def base_parts():
+    """v1 base without the 0.2 m slits at 16-17 m (too small to read in print)."""
+    b_brick, b_conc, b_glass, b_iron = V.base_parts()
+    STATS['base_slits_removed'] = sum(_zr(g, 16.0, 17.0) for g in b_glass)
+    return b_brick, b_conc, [g for g in b_glass if not _zr(g, 16.0, 17.0)], b_iron
+
+
+def shaft_parts():
+    """v1 shaft simplified for print: no door balconies under the clocks (slab and iron rail), and each bay's
+    small window + window above it (per floor) become one long window in one frame."""
+    s_brick, s_conc, s_glass, s_gb, s_clock = V.shaft_parts()
+    V.SHAFT_IRON.clear()                                            # the balcony rails
+    conc = [c for c in s_conc if not _zr(c, 28.15, 28.35)]          # the balcony slabs
+    STATS['balcony_slabs_removed'] = len(s_conc) - len(conc)
+    glass, merged = list(s_glass), 0
+    for zf in V.FLOORS:
+        glass = [g for g in glass if not _zr(g, zf + 0.45, zf + 1.05)]
+        glass = [_rez(g, zf + 0.45, zf + 2.4) if _zr(g, zf + 1.5, zf + 2.4) else g for g in glass]
+        n = len(conc)
+        conc = [c for c in conc if not _zr(c, zf + 0.33, zf + 1.17)]
+        merged += n - len(conc)
+        conc = [_rez(c, zf + 0.33, zf + 2.52) if _zr(c, zf + 1.38, zf + 2.52) else c for c in conc]
+    STATS['shaft_window_pairs_merged'] = merged
+    return s_brick, conc, glass, s_gb, s_clock
 
 
 def window_specs():
     """Every window as (facing, front, tangential range, z range) in model mm; plus the glass that turns grey."""
-    b_brick, b_conc, b_glass, b_iron = V.base_parts()
-    s_brick, s_conc, s_glass, s_gb, s_clock = V.shaft_parts()
+    b_brick, b_conc, b_glass, b_iron = base_parts()
+    s_brick, s_conc, s_glass, s_gb, s_clock = shaft_parts()
     c_glazed, c_conc, c_glass = V.crown_parts()
     grey_glass, specs = [], []
     for g in b_glass + s_glass + s_gb + c_glass:
@@ -490,7 +559,7 @@ def build():
     body = fuse(grey)
     cav = fuse(cavity_of(LOWER_ST) + cavity_of(UPPER_ST))
     notch = bd.Pos(6.0 * M, -6.0 * M, -0.1 * M) * bd.Rot(0, 0, -45) * bd.Box(4.0 * M, mm(8.0), mm(5.0) + 0.1 * M, align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN))
-    body = body - cav - fuse(holes) - notch
+    body = body - cav - fuse(holes) - notch - lighthouse_socket()
     big = 20 * M
     lower = body & box(-big, big, -big, big, -big, SPLIT * M)
     upper = body & box(-big, big, -big, big, SPLIT * M, 200 * M)
@@ -502,7 +571,7 @@ def build():
     upper = upper - box(-so, so, -so, so, SPLIT * M - 10, SOCKET_TOP * M)
     STATS.update(windows=len(win), panels=len(panels), lower_solids=len(solids_of(lower)),
                  upper_solids=len(solids_of(upper)))
-    return dict(lower=lower, upper=upper, panels=panels, windows=win)
+    return dict(lower=lower, upper=upper, panels=panels, windows=win, cover=lighthouse_cover())
 
 
 def _bb(x0, x1, y0, y1, z0, z1):
@@ -535,7 +604,7 @@ def lamp_parts():
     """The whole lamp, built once per run and shared by every lamp model (the portal builds them in one run).
     Shapes only, keyed 'kind|index|name' so the names travel with them."""
     L = build()
-    parts = {'lower': L['lower'], 'upper': L['upper']}
+    parts = {'lower': L['lower'], 'upper': L['upper'], 'cover': L['cover']}
     for i, (name, p3, flat) in enumerate(L['panels']):
         parts[f'panel|{i:03d}|{name}'] = p3
         parts[f'panelflat|{i:03d}|{name}'] = flat
@@ -549,7 +618,7 @@ def lamp_parts():
 def lamp():
     """{'lower', 'upper', 'panels': [(name, 3D, flat)], 'windows': [(group, plug, posed)]} in model mm."""
     P = lamp_parts()
-    out = {'lower': P['lower'], 'upper': P['upper'], 'panels': [], 'windows': []}
+    out = {'lower': P['lower'], 'upper': P['upper'], 'cover': P['cover'], 'panels': [], 'windows': []}
     for key in sorted(P):
         if '|' not in key:
             continue
@@ -683,6 +752,10 @@ def _lamp_plates():
     plates = [('grey structure', GREY, grey)]
     plates += [(t, BRICKC, o) for t, o in pack_plates(sorted(pg.items()), 'brick panels')]
     plates += [(t, GLOW, o) for t, o in pack_plates(sorted(wg.items()), 'windows')]
+    cv = on_bed(scaled(L['cover']))
+    cb = cv.bounding_box()
+    plates.append(('lighthouse cover', CLEAR,
+                   [('lighthouse cover', [bd.Pos((BED - cb.size.X) / 2, (BED - cb.size.Y) / 2, 0) * cv])]))
     return plates
 
 
@@ -703,6 +776,7 @@ def beffroi_lamp_assembled():
         _group([scaled(L['upper'])], 'grey_upper', GREY),
         _group([scaled(p) for _, p, _ in L['panels']], 'brick_panels', BRICKC),
         _group([scaled(w) for _, w, _ in L['windows']], 'windows', GLOW),
+        _group([scaled(L['cover'])], 'lighthouse_cover', CLEAR),
     ], label='beffroi_lamp')
 
 
@@ -740,6 +814,13 @@ def beffroi_lamp_windows():
 
 
 @model
+def beffroi_lamp_cover():
+    """Printable: the clear lighthouse cover standing on its spigot, 27.5 mm tall."""
+    L = lamp()
+    return _group([on_bed(scaled(L['cover']))], 'lighthouse cover', CLEAR)
+
+
+@model
 def beffroi_lamp_plates():
     kids = []
     stride = BED * 1.2
@@ -761,6 +842,7 @@ def beffroi_lamp_section():
         _group([scaled(L['upper']) & half], 'grey_upper', GREY),
         _group([x for _, p, _ in L['panels'] for x in solids_of(scaled(p) & half)], 'brick_panels', BRICKC),
         _group([x for _, w, _ in L['windows'] for x in solids_of(scaled(w) & half)], 'windows', GLOW),
+        _group(solids_of(scaled(L['cover']) & half), 'lighthouse_cover', CLEAR),
     ], label='beffroi_lamp_section')
 
 
@@ -772,3 +854,4 @@ if __name__ == '__main__':
     beffroi_lamp_upper()
     beffroi_lamp_panels()
     beffroi_lamp_windows()
+    beffroi_lamp_cover()
