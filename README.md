@@ -173,3 +173,41 @@ single colour, so no plate needs a filament change and there is no purge tower.
   their first layer (a filament-grouping quirk of the command line); with filament 1 they slice completely, and the GUI
   slices per plate normally — check the layer count in the preview.
 - Open the file with the **P2S selected**: objects are placed on Bambu's plate grid for a 256 mm bed.
+
+### Hollow light-up print (v1, 39 cm)
+`src/beffroi_lamp.py` turns the simple version (v1) into a lamp: a hollow grey tower lit from inside, brick panels glued
+on, and translucent window plugs that run through the wall into the hollow core. `print/beffroi_lamp.3mf`
+(`cad run tools/make_lamp_3mf.py`) holds it as one plate per colour; the printable parts are also separate models
+(`beffroi_lamp_lower`, `_upper`, `_panels`, `_windows`).
+
+| | | |
+|---|---|---|
+| ![lamp](renders/lamp_assembled.png) | ![section](renders/lamp_section.png) | ![plates](renders/lamp_plates.png) |
+| assembled (window plugs shown pale) | cut through the axis | plates: grey, brick, windows |
+
+| Part | Filament | What |
+|---|---|---|
+| lower 0–61.9 m | 2 grey | 239.5 mm tall incl. a 6 mm square ring on top; open at the bottom, cable notch under the E corner |
+| upper 61.9–103.4 m | 2 grey | 156.5 mm, socket takes the ring (0.15 mm clearance; any of the 4 orientations is right) |
+| brick panels | 1 brick | 84 flat 1.0 mm panels, face down, grouped and named per facade (`base NE`, `shaft SW`, `spire N` …) |
+| windows | 3 translucent / natural | 260 plugs standing on their inner end, grouped per facade |
+
+- Scale 1:265 (390 mm to the mast top, base 55 mm with the giants). The split at 61.9 m is the top of the corbel flare.
+- **Hollow**: 2.0 mm walls behind the panels. Every narrowing inside is a 45° taper, so the inside prints without
+  support; the cavity runs up to the spire, and a 4 mm bore lights the lantern-room windows at 93–95 m. The bottom is
+  open (about 41 × 41 mm): put an LED light, a tea light or a USB LED strip in from below.
+- **Brick panels** bring the shrunk grey brick body back to the model surface; 0.1 mm gap per side to the grey
+  frames. Bits narrower than ~1 mm or under 4 mm² stay grey. Spire panels are the bulging facets unfolded flat (kinks of
+  2–6°): they bend onto the facet when glued (PLA bends that much easily; CA or PLA glue).
+- **Windows**: each plug runs from the window face 0.5 mm into the cavity; 0.08 mm clearance per side, a drop of glue
+  (clear CA, or UV resin) holds it. Plugs narrower than 1.2 mm are widened to 1.2 mm (base slits, spire slits); the
+  great window's mullions are on its plug. The 8 crown corner windows that v1 buries in the glazed brick are left out;
+  the chequered tiles and clock dials are grey.
+- Printable fixes to v1: railings are solid 0.8 mm fences, the beacon cage has 0.9 mm rods, the mast is 1.6 → 1.0 mm;
+  thin reliefs that v1 leaves floating a few cm off the wall (frames of one shaft stage over the next, crown frames,
+  chevrons, medallions) get a backing block; the 27.05–27.1 m gap between terrace and shaft is closed; the giants' heads
+  sit 0.1 m lower so they join the figures.
+- Checks (exact geometry, `cad run` of the model): each grey piece is one solid; no panel or window touches the grey
+  body or another part; every window plug reaches the cavity. Bambu Studio 2.09 CLI (P2S 0.4, 0.12 mm, tree supports)
+  slices every plate: grey 1995 layers, 22 h, 185 g; panels about 1.5 h, 17 g; windows 2 h 50 min, 26 g.
+- Grey PLA lets a little light through 2 mm walls; paint the inside black (or line it with foil) for crisp windows.
