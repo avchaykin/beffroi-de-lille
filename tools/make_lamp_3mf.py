@@ -19,7 +19,9 @@ import beffroi_lamp as K  # noqa: E402
 OUT = ROOT / 'print' / 'beffroi_lamp.3mf'
 SLOT = {K.BRICKC: 1, K.GREY: 2, K.GLOW: 3, K.CLEAR: 4}
 TOL = 0.02
-STRIDE = K.BED * 1.2
+PRINTER_BED = 256.0                      # P2S: Bambu's plate grid follows the printer's bed
+STRIDE = PRINTER_BED * 1.2
+OFF = (PRINTER_BED - K.BED) / 2         # the 25 x 25 cm layout centred on it
 
 
 def cols_for(n):
@@ -61,7 +63,7 @@ def main():
     sub, top, items, rels, cfg, plate_cfg = [], [], [], [], [], []
     oid, k = 1, 0
     for pi, (pname, hexc, objs) in enumerate(plates):
-        ox, oy = (pi % cols) * STRIDE, -(pi // cols) * STRIDE
+        ox, oy = (pi % cols) * STRIDE + OFF, -(pi // cols) * STRIDE + OFF
         inst = []
         for name, shapes in objs:
             k += 1

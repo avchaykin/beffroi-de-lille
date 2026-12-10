@@ -178,12 +178,13 @@ single colour, so no plate needs a filament change and there is no purge tower.
 `src/beffroi_lamp.py` turns the simple version (v1) into a lamp: a hollow grey tower lit from inside, brick panels glued
 on, and translucent window plugs that run through the wall into the hollow core. `print/beffroi_lamp.3mf`
 (`cad run tools/make_lamp_3mf.py`) holds it as one plate per colour; the printable parts are also separate models
-(`beffroi_lamp_lower`, `_upper`, `_panels`, `_windows`, `_cover`).
+(`beffroi_lamp_lower`, `_upper`, `_base`, `_panels`, `_windows`, `_cover`), each laid out on a 250 × 250 mm plate.
+Every plate fits a 25 × 25 cm bed (8 mm margin); in the 3MF that square sits centred on the P2S's 256 mm bed.
 
 | | | |
 |---|---|---|
 | ![lamp](renders/lamp_assembled.png) | ![section](renders/lamp_section.png) | ![plates](renders/lamp_plates.png) |
-| assembled (window plugs pale, cover blue) | cut through the axis | plates: grey, brick, windows, cover |
+| assembled (window plugs pale, cover blue) | cut through the axis | plates: grey + base, brick, windows, cover |
 
 | Part | Filament | What |
 |---|---|---|
@@ -191,6 +192,7 @@ on, and translucent window plugs that run through the wall into the hollow core.
 | upper 61.9–96.6 m | 2 grey | 130.9 mm, socket takes the ring (0.15 mm clearance; any of the 4 orientations is right); LED socket on top |
 | brick panels | 1 brick | 84 flat 1.0 mm panels, face down, grouped and named per facade (`base NE`, `shaft SW`, `spire N` …) |
 | windows | 3 translucent / natural | 216 plugs standing on their inner end, grouped per facade |
+| base plate | 2 grey | 76 × 76 × 5 mm rounded square (r 8 mm) with a 2 mm ring that locates the tower's open bottom; a 6 × 3 mm cable groove continues the E-corner notch to the plate corner |
 | lighthouse cover 96.6–103.4 m | 4 clear | 27.5 mm: beacon cage, cap and mast in one hollow piece, standing on its spigot |
 
 - Scale 1:265 (390 mm to the mast top, base 55 mm with the giants). The split at 61.9 m is the top of the corbel flare.
@@ -218,6 +220,6 @@ on, and translucent window plugs that run through the wall into the hollow core.
 - Checks (exact geometry, `cad run` of the model): each grey piece is one solid; no panel or window touches the grey
   body or another part; every window plug reaches the cavity; the cover touches no grey piece, a dummy 5 mm LED fits
   socket and cover, and the axis is clear from the LED to the bottom. Bambu Studio 2.09 CLI (P2S 0.4, 0.12 mm, tree supports)
-  slices every plate: grey 1995 layers, 21 h 51 min, 184 g; panels 1 h 27 min, 17 g; windows 2 h 42 min, 26 g;
+  slices every plate: grey (with the base plate) 1995 layers, 22 h 52 min, 204 g; panels 1 h 27 min, 17 g; windows 2 h 42 min, 26 g;
   cover 12 min, 0.8 g.
 - Grey PLA lets a little light through 2 mm walls; paint the inside black (or line it with foil) for crisp windows.

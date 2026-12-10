@@ -11,6 +11,8 @@
   hollow        2.0 mm walls behind the panels; open at the bottom (LED / tea light / USB light from
                 below; cable notch under the E corner); inside, every narrowing is a 45-degree taper so it
                 prints without support; a 4 mm bore lights the lantern room at 93-95 m.
+  base plate    a separate grey rounded-corner square under the tower: a ring on it locates the tower's open
+                bottom, a groove takes the cable from the E-corner notch out to the plate corner.
   lighthouse    the grey spire ends at the gallery top (96.6 m) with a socket for a 5 mm LED (rim 5.8 mm seated
                 3 mm down, a 5.2 mm hole on into the lantern room, wires down the bore and the hollow to the base);
                 the beacon cage, cap and mast above are one clear cover whose spigot plugs into the socket and
@@ -45,12 +47,15 @@ OV = mm(0.5)                                     # plug reaches into the cavity
 MINW = mm(1.2)                                   # narrowest window plug
 SPLIT = 61.9                                     # m
 RING_H, RING_T, RING_FIT = mm(6.0), mm(1.6), mm(0.15)
-BED, MARGIN, GAP = 256.0, 10.0, 3.0
+BED, MARGIN, GAP = 250.0, 8.0, 3.0                # printed mm: every plate fits a 25 x 25 cm bed
 GREY, BRICKC, GLOW, CLEAR = '#8A8B87', '#8C3B27', '#F1E3B0', '#CFE6EE'
 TOP_Z = 96.6                                     # m, grey spire top: the lighthouse socket
 LED_RIM_D, LED_RIM_H, LED_HOLE = 5.8, 1.0, 5.2   # printed mm: 5 mm LED rim, rim height, hole below it
 SEAT_D, SEAT_DEPTH, SEAT_FIT = 7.6, 3.0, 0.1     # printed mm: socket for the cover spigot, depth, fit per side
 COVER_IN = 5.4                                   # printed mm: inside of the cover (LED dome 5.0, rim 5.8 held)
+BASE_T, BASE_R, BASE_MARGIN = 5.0, 8.0, 8.0      # printed mm: base plate thickness, corner radius, margin round the tower
+BASE_LIP, BASE_LIP_T, BASE_FIT = 2.0, 1.6, 0.2   # printed mm: locating ring inside the tower's open bottom
+GROOVE_W, GROOVE_D = 6.0, 3.0                    # printed mm: cable groove from the E-corner notch to the plate corner
 STATS = {}
 BACK = 0.5 * M                                   # how far a relief is pushed back into the wall
 
@@ -289,6 +294,22 @@ def shaft_parts():
         conc = [_rez(c, zf + 0.33, zf + 2.52) if _zr(c, zf + 1.38, zf + 2.52) else c for c in conc]
     STATS['shaft_window_pairs_merged'] = merged
     return s_brick, conc, glass, s_gb, s_clock
+
+
+def base_plate(lower):
+    """Rounded-corner square under the tower (top at z 0), centred on the axis and clear of the giants by
+    BASE_MARGIN; a locating ring fits inside the open bottom; a cable groove runs under the E-corner notch."""
+    bb = lower.bounding_box()
+    ext_ = max(abs(bb.min.X), abs(bb.max.X), abs(bb.min.Y), abs(bb.max.Y)) * S
+    half = mm(math.ceil(ext_ + BASE_MARGIN))
+    plate = bd.Pos(0, 0, -mm(BASE_T)) * bd.extrude(bd.RectangleRounded(2 * half, 2 * half, mm(BASE_R)), mm(BASE_T))
+    plate = bd.chamfer(plate.edges().group_by(bd.Axis.Z)[-1], mm(0.8))
+    co = (6.2 - _W) * M - mm(BASE_FIT)
+    ci = co - mm(BASE_LIP_T)
+    ring = box(-co, co, -co, co, -1, mm(BASE_LIP)) - box(-ci, ci, -ci, ci, -10, mm(BASE_LIP) + 10)
+    groove = bd.Pos(0, 0, -mm(GROOVE_D)) * bd.Rot(0, 0, -45) * bd.Pos(half * 1.5, 0) * \
+        bd.Box(2 * half, mm(GROOVE_W), mm(GROOVE_D + BASE_LIP) + 1, align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN))
+    return fuse([plate, ring]) - groove
 
 
 def window_specs():
@@ -571,7 +592,7 @@ def build():
     upper = upper - box(-so, so, -so, so, SPLIT * M - 10, SOCKET_TOP * M)
     STATS.update(windows=len(win), panels=len(panels), lower_solids=len(solids_of(lower)),
                  upper_solids=len(solids_of(upper)))
-    return dict(lower=lower, upper=upper, panels=panels, windows=win, cover=lighthouse_cover())
+    return dict(lower=lower, upper=upper, panels=panels, windows=win, cover=lighthouse_cover(), base=base_plate(lower))
 
 
 def _bb(x0, x1, y0, y1, z0, z1):
@@ -604,7 +625,7 @@ def lamp_parts():
     """The whole lamp, built once per run and shared by every lamp model (the portal builds them in one run).
     Shapes only, keyed 'kind|index|name' so the names travel with them."""
     L = build()
-    parts = {'lower': L['lower'], 'upper': L['upper'], 'cover': L['cover']}
+    parts = {'lower': L['lower'], 'upper': L['upper'], 'cover': L['cover'], 'base': L['base']}
     for i, (name, p3, flat) in enumerate(L['panels']):
         parts[f'panel|{i:03d}|{name}'] = p3
         parts[f'panelflat|{i:03d}|{name}'] = flat
@@ -618,7 +639,7 @@ def lamp_parts():
 def lamp():
     """{'lower', 'upper', 'panels': [(name, 3D, flat)], 'windows': [(group, plug, posed)]} in model mm."""
     P = lamp_parts()
-    out = {'lower': P['lower'], 'upper': P['upper'], 'cover': P['cover'], 'panels': [], 'windows': []}
+    out = {'lower': P['lower'], 'upper': P['upper'], 'cover': P['cover'], 'base': P['base'], 'panels': [], 'windows': []}
     for key in sorted(P):
         if '|' not in key:
             continue
@@ -738,11 +759,13 @@ def lamp_plates():
 
 def _lamp_plates():
     L = lamp()
-    lo, up = on_bed(scaled(L['lower'])), on_bed(scaled(L['upper']))
-    lb, ub = lo.bounding_box(), up.bounding_box()
-    # corners, > 100 mm apart: tree supports of neighbouring tall pieces collided in earlier kits
+    lo, up, ba = on_bed(scaled(L['lower'])), on_bed(scaled(L['upper'])), on_bed(scaled(L['base']))
+    ub, bb = up.bounding_box(), ba.bounding_box()
+    # corners, > 100 mm apart: tree supports of neighbouring tall pieces collided in earlier kits; the flat base
+    # plate in a third corner
     grey = [('lamp lower 0-61.9 m', [bd.Pos(MARGIN, MARGIN, 0) * lo]),
-            ('lamp upper 61.9-103.4 m', [bd.Pos(BED - MARGIN - ub.size.X, BED - MARGIN - ub.size.Y, 0) * up])]
+            ('lamp upper 61.9-96.6 m', [bd.Pos(BED - MARGIN - ub.size.X, BED - MARGIN - ub.size.Y, 0) * up]),
+            ('lamp base plate', [bd.Pos(MARGIN, BED - MARGIN - bb.size.Y, 0) * ba])]
     pg = {}
     for name, _, flat in L['panels']:
         pg.setdefault(name, []).append(on_bed(scaled(flat)))
@@ -752,11 +775,21 @@ def _lamp_plates():
     plates = [('grey structure', GREY, grey)]
     plates += [(t, BRICKC, o) for t, o in pack_plates(sorted(pg.items()), 'brick panels')]
     plates += [(t, GLOW, o) for t, o in pack_plates(sorted(wg.items()), 'windows')]
-    cv = on_bed(scaled(L['cover']))
-    cb = cv.bounding_box()
-    plates.append(('lighthouse cover', CLEAR,
-                   [('lighthouse cover', [bd.Pos((BED - cb.size.X) / 2, (BED - cb.size.Y) / 2, 0) * cv])]))
+    plates.append(('lighthouse cover', CLEAR, [('lighthouse cover', [centred(scaled(L['cover']))])]))
+    for title, _, objs in plates:                 # every plate fits the 25 x 25 cm bed (and its height)
+        for name, ss in objs:
+            for x in ss:
+                b = x.bounding_box()
+                assert b.min.X >= -1e-6 and b.min.Y >= -1e-6 and b.max.X <= BED + 1e-6 and b.max.Y <= BED + 1e-6 \
+                    and b.max.Z <= BED + 1e-6, f'{title} / {name} leaves the {BED:.0f} mm bed: {b}'
     return plates
+
+
+def centred(s):
+    """On the bed, centred on a BED x BED plate."""
+    s = on_bed(s)
+    b = s.bounding_box()
+    return bd.Pos((BED - b.size.X) / 2, (BED - b.size.Y) / 2, 0) * s
 
 
 def _group(shapes, label, color):
@@ -777,6 +810,7 @@ def beffroi_lamp_assembled():
         _group([scaled(p) for _, p, _ in L['panels']], 'brick_panels', BRICKC),
         _group([scaled(w) for _, w, _ in L['windows']], 'windows', GLOW),
         _group([scaled(L['cover'])], 'lighthouse_cover', CLEAR),
+        _group([scaled(L['base'])], 'base_plate', GREY),
     ], label='beffroi_lamp')
 
 
@@ -791,14 +825,21 @@ def _plate_part(prefix):
 def beffroi_lamp_lower():
     """Printable: grey lower piece standing on the bed (P2S 256 mm plate), 239.5 mm tall."""
     L = lamp()
-    return _group([on_bed(scaled(L['lower']))], 'lamp lower 0-61.9 m', GREY)
+    return _group([centred(scaled(L['lower']))], 'lamp lower 0-61.9 m', GREY)
 
 
 @model
 def beffroi_lamp_upper():
-    """Printable: grey upper piece standing on its cut face, 156.5 mm tall."""
+    """Printable: grey upper piece standing on its cut face, 130.9 mm tall."""
     L = lamp()
-    return _group([on_bed(scaled(L['upper']))], 'lamp upper 61.9-103.4 m', GREY)
+    return _group([centred(scaled(L['upper']))], 'lamp upper 61.9-96.6 m', GREY)
+
+
+@model
+def beffroi_lamp_base():
+    """Printable: grey base plate, flat on the bed."""
+    L = lamp()
+    return _group([centred(scaled(L['base']))], 'lamp base plate', GREY)
 
 
 @model
@@ -817,7 +858,7 @@ def beffroi_lamp_windows():
 def beffroi_lamp_cover():
     """Printable: the clear lighthouse cover standing on its spigot, 27.5 mm tall."""
     L = lamp()
-    return _group([on_bed(scaled(L['cover']))], 'lighthouse cover', CLEAR)
+    return _group([centred(scaled(L['cover']))], 'lighthouse cover', CLEAR)
 
 
 @model
@@ -843,6 +884,7 @@ def beffroi_lamp_section():
         _group([x for _, p, _ in L['panels'] for x in solids_of(scaled(p) & half)], 'brick_panels', BRICKC),
         _group([x for _, w, _ in L['windows'] for x in solids_of(scaled(w) & half)], 'windows', GLOW),
         _group(solids_of(scaled(L['cover']) & half), 'lighthouse_cover', CLEAR),
+        _group(solids_of(scaled(L['base']) & half), 'base_plate', GREY),
     ], label='beffroi_lamp_section')
 
 
@@ -855,3 +897,4 @@ if __name__ == '__main__':
     beffroi_lamp_panels()
     beffroi_lamp_windows()
     beffroi_lamp_cover()
+    beffroi_lamp_base()
