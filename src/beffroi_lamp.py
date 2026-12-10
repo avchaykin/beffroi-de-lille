@@ -19,6 +19,7 @@ import math
 
 import build123d as bd
 from cad import model
+from cad.build123d import memo
 
 import beffroi as V
 from beffroi import M, B, CYL, ext, octo_face, oct_reg, rot4, rot8, rod
@@ -521,14 +522,43 @@ def _grow_clock(clk):
     return out
 
 
-_LAMP = None
+def window_group(sp, plug):
+    f = sp[0]
+    z = plug.bounding_box().center().Z / M
+    zone = 'base' if z < 26.6 else 'shaft' if z < SPLIT else 'crown' if z < 77 else 'spire'
+    comp = compass_deg(90 + f[1]) if f[0] == 'r' else COMPASS[f]
+    return f'window {zone} {comp}'
+
+
+@memo
+def lamp_parts():
+    """The whole lamp, built once per run and shared by every lamp model (the portal builds them in one run).
+    Shapes only, keyed 'kind|index|name' so the names travel with them."""
+    L = build()
+    parts = {'lower': L['lower'], 'upper': L['upper']}
+    for i, (name, p3, flat) in enumerate(L['panels']):
+        parts[f'panel|{i:03d}|{name}'] = p3
+        parts[f'panelflat|{i:03d}|{name}'] = flat
+    for i, (sp, plug) in enumerate(L['windows']):
+        g = window_group(sp, plug)
+        parts[f'window|{i:03d}|{g}'] = plug
+        parts[f'windowflat|{i:03d}|{g}'] = window_pose(plug, sp[0])
+    return parts
 
 
 def lamp():
-    global _LAMP
-    if _LAMP is None:
-        _LAMP = build()
-    return _LAMP
+    """{'lower', 'upper', 'panels': [(name, 3D, flat)], 'windows': [(group, plug, posed)]} in model mm."""
+    P = lamp_parts()
+    out = {'lower': P['lower'], 'upper': P['upper'], 'panels': [], 'windows': []}
+    for key in sorted(P):
+        if '|' not in key:
+            continue
+        kind, idx, name = key.split('|')
+        if kind == 'panel':
+            out['panels'].append((name, P[key], P[f'panelflat|{idx}|{name}']))
+        elif kind == 'window':
+            out['windows'].append((name, P[key], P[f'windowflat|{idx}|{name}']))
+    return out
 
 
 # ------------------------------------------------------------------ printed scale, plates
@@ -648,13 +678,8 @@ def _lamp_plates():
     for name, _, flat in L['panels']:
         pg.setdefault(name, []).append(on_bed(scaled(flat)))
     wg = {}
-    for (f, *_), w in L['windows']:
-        z = w.bounding_box().center().Z / M
-        zone = 'base' if z < 26.6 else 'shaft' if z < SPLIT else 'crown' if z < 77 else 'spire'
-        comp = compass_deg(f[1]) if f[0] == 'r' else COMPASS[f]
-        if f[0] == 'r':
-            comp = compass_deg(90 + f[1])
-        wg.setdefault(f'window {zone} {comp}', []).append(on_bed(scaled(window_pose(w, f))))
+    for g, _, posed in L['windows']:
+        wg.setdefault(g, []).append(on_bed(scaled(posed)))
     plates = [('grey structure', GREY, grey)]
     plates += [(t, BRICKC, o) for t, o in pack_plates(sorted(pg.items()), 'brick panels')]
     plates += [(t, GLOW, o) for t, o in pack_plates(sorted(wg.items()), 'windows')]
@@ -677,7 +702,7 @@ def beffroi_lamp_assembled():
         _group([scaled(L['lower'])], 'grey_lower', GREY),
         _group([scaled(L['upper'])], 'grey_upper', GREY),
         _group([scaled(p) for _, p, _ in L['panels']], 'brick_panels', BRICKC),
-        _group([scaled(w) for _, w in L['windows']], 'windows', GLOW),
+        _group([scaled(w) for _, w, _ in L['windows']], 'windows', GLOW),
     ], label='beffroi_lamp')
 
 
@@ -735,7 +760,7 @@ def beffroi_lamp_section():
         _group([scaled(L['lower']) & half], 'grey_lower', GREY),
         _group([scaled(L['upper']) & half], 'grey_upper', GREY),
         _group([x for _, p, _ in L['panels'] for x in solids_of(scaled(p) & half)], 'brick_panels', BRICKC),
-        _group([x for _, w in L['windows'] for x in solids_of(scaled(w) & half)], 'windows', GLOW),
+        _group([x for _, w, _ in L['windows'] for x in solids_of(scaled(w) & half)], 'windows', GLOW),
     ], label='beffroi_lamp_section')
 
 
