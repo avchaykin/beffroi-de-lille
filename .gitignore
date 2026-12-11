@@ -12,3 +12,4 @@ data/mel/
 data/lidar/beffroi_crop.laz
 data/lidar/beffroi_crop.ply
 data/lidar/mel2020_bbox_index.gpkg
+web/lamp/lamp.glb.b64.txt

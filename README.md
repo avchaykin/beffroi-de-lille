@@ -223,3 +223,9 @@ Every plate fits a 25 × 25 cm bed (8 mm margin); in the 3MF that square sits ce
   slices every plate: grey (with the base plate) 1995 layers, 22 h 52 min, 204 g; panels 1 h 27 min, 17 g; windows 2 h 42 min, 26 g;
   cover 12 min, 0.8 g.
 - Grey PLA lets a little light through 2 mm walls; paint the inside black (or line it with foil) for crisp windows.
+
+#### Web viewer
+`web/lamp/` is a small three.js page with every printed piece of the lamp: a slider takes it from exploded to
+assembled in assembly order (window plugs, brick panels, upper piece, base plate, lighthouse cover), and a switch lights
+the windows. `cad run tools/make_lamp_web.py` re-exports `web/lamp/lamp.glb` from the model;
+`python3 -m http.server -d web/lamp` serves it at http://localhost:8000.
